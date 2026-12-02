@@ -1,12 +1,12 @@
 # Quick start
 
-This guide installs SEO Tracking Bundle 1.7 in a conventional Symfony
+This guide installs SEO Tracking Bundle 2.0 in a conventional Symfony
 application using Doctrine ORM, Twig, AssetMapper and Stimulus. It finishes
 with a real browser request, a stored hit and a protected statistics page.
 
 ## 1. Check the runtime
 
-The application needs PHP 8.3 or later, a supported Symfony/AssetMapper
+The application needs PHP 8.6 or later, a supported Symfony/AssetMapper
 version, Doctrine ORM and Stimulus 3. See the current
 [compatibility matrix](../README.md#compatibility).
 

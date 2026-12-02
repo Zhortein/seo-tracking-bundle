@@ -50,7 +50,7 @@ final readonly class DoctrineStatisticsDataSource implements StatisticsDataSourc
             )
             ->from($this->pageCallHitClass, 'hit')
             ->innerJoin('hit.pageCall', 'pageCall')
-            ->orderBy('hit.calledAt', 'ASC');
+            ->orderBy('hit.calledAt', \SortDirection::Ascending);
 
         if ($manager->getClassMetadata($this->pageCallHitClass)->hasField('dimensions')) {
             $queryBuilder->addSelect('hit.dimensions AS dimensions');

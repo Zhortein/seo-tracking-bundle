@@ -1,6 +1,6 @@
 # Roadmap for SeoTrackingBundle
 
-This file lists improvements deliberately left outside the 1.7 release. Items are exploratory unless they are attached to a GitHub milestone.
+This file lists improvements deliberately left outside the 2.0 release. Items are exploratory unless they are attached to a GitHub milestone.
 
 The bundle must remain generic: application-specific behavior belongs in configuration, replaceable services, events or overrideable templates.
 

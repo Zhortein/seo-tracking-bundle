@@ -46,7 +46,7 @@ final class CustomEntityJourneyProviderTest extends TestCase
                 ->setRoute('custom')
                 ->setNbCalls(2)
                 ->setFirstCalledAt($calledAt)
-                ->setLastCalledAt(\DateTime::createFromImmutable($calledAt))
+                ->setLastCalledAt($calledAt)
                 ->setBot(false);
             $first = (new CustomPageCallHit())
                 ->setPageCall($pageCall)

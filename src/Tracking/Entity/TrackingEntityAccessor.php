@@ -38,7 +38,7 @@ class TrackingEntityAccessor
         $this->invoke($pageCall, 'setBot', $bot);
     }
 
-    public function registerCall(PageCallInterface $pageCall, \DateTime $calledAt): void
+    public function registerCall(PageCallInterface $pageCall, \DateTimeImmutable $calledAt): void
     {
         $numberOfCalls = $this->invoke($pageCall, 'getNbCalls');
         if (null !== $numberOfCalls && !is_int($numberOfCalls)) {

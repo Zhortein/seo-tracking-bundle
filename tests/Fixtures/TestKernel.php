@@ -8,6 +8,7 @@ use Doctrine\Bundle\DoctrineBundle\DoctrineBundle;
 use Symfony\Bundle\FrameworkBundle\FrameworkBundle;
 use Symfony\Bundle\FrameworkBundle\Kernel\MicroKernelTrait;
 use Symfony\Bundle\TwigBundle\TwigBundle;
+use Symfony\Component\AssetMapper\AssetMapperInterface;
 use Symfony\Component\Config\Loader\LoaderInterface;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\HttpKernel\Kernel;
@@ -67,11 +68,13 @@ class TestKernel extends Kernel
             'dbal' => $dbal,
             'orm' => [
                 'auto_mapping' => true,
+                'use_schema_editor_api' => true,
             ],
         ]);
         $container->loadFromExtension('twig', [
             'strict_variables' => true,
         ]);
+        $container->setAlias('test.asset_mapper', AssetMapperInterface::class)->setPublic(true);
         $container->setAlias('test.journey_provider', JourneyProviderInterface::class)->setPublic(true);
         $container->setAlias('test.csv_statistics_exporter', CsvStatisticsExporterInterface::class)->setPublic(true);
         $container->setAlias('test.observation_browser', ObservationBrowserInterface::class)->setPublic(true);

@@ -45,7 +45,7 @@ trait PageCallTrait
     private ?int $nbCalls = null;
 
     #[ORM\Column(nullable: true)]
-    private ?\DateTime $lastCalledAt = null;
+    private ?\DateTimeImmutable $lastCalledAt = null;
 
     #[ORM\Column]
     private ?\DateTimeImmutable $firstCalledAt = null;
@@ -205,12 +205,12 @@ trait PageCallTrait
         return $this;
     }
 
-    public function getLastCalledAt(): ?\DateTime
+    public function getLastCalledAt(): ?\DateTimeImmutable
     {
         return $this->lastCalledAt;
     }
 
-    public function setLastCalledAt(?\DateTime $lastCalledAt): self
+    public function setLastCalledAt(?\DateTimeImmutable $lastCalledAt): self
     {
         $this->lastCalledAt = $lastCalledAt;
 

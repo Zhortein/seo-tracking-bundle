@@ -98,7 +98,7 @@ final class DatabaseSchemaCompatibilityTest extends TestCase
                 ->setContent(null)
                 ->setNbCalls(1)
                 ->setFirstCalledAt(new \DateTimeImmutable('2025-01-01'))
-                ->setLastCalledAt(new \DateTime('2025-01-01'))
+                ->setLastCalledAt(new \DateTimeImmutable('2025-01-01'))
                 ->setBot(false);
             $historicalHit = (new PageCallHit())
                 ->setPageCall($historical)

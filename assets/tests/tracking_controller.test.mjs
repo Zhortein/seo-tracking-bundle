@@ -20,9 +20,9 @@ class FakeEventTarget {
         this.listeners.get(type)?.delete(listener);
     }
 
-    dispatch(type) {
+    dispatch(type, properties = {}) {
         for (const listener of this.listeners.get(type) ?? []) {
-            listener({ type });
+            listener({ type, ...properties });
         }
     }
 
@@ -203,11 +203,34 @@ test('fetch keepalive closes hits when sendBeacon is unavailable', async () => {
     assert.ok(exitCall);
     assert.equal(exitCall.url, '/custom/exit');
     assert.deepEqual(JSON.parse(exitCall.options.body), { hitId: '1' });
+});
 
+test('returning to a hidden tab does not count the page again', async () => {
+    const harness = createHarness();
+
+    harness.controller.connect();
+    await harness.controller.trackPromise;
+    harness.document.visibilityState = 'hidden';
+    harness.document.dispatch('visibilitychange');
     harness.document.visibilityState = 'visible';
     harness.document.dispatch('visibilitychange');
     await harness.controller.trackPromise;
-    assert.equal(harness.fetchCalls.filter((call) => !call.options.keepalive).length, 2);
+
+    assert.equal(harness.fetchCalls.length, 1);
+    assert.equal(harness.beaconCalls.length, 1);
+});
+
+test('a page restored from the back-forward cache is counted again', async () => {
+    const harness = createHarness();
+
+    harness.controller.connect();
+    await harness.controller.trackPromise;
+    harness.window.dispatch('pagehide');
+    harness.window.dispatch('pageshow', { persisted: true });
+    await harness.controller.trackPromise;
+
+    assert.equal(harness.fetchCalls.length, 2);
+    assert.equal(JSON.parse(harness.fetchCalls[1].options.body).parentHitId, '1');
 });
 
 test('a page hidden before the tracking response is still closed', async () => {

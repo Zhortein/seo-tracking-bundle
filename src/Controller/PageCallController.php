@@ -99,7 +99,7 @@ class PageCallController extends AbstractController
             $em->persist($pageCall);
         }
 
-        $this->entityAccessor->registerCall($pageCall, \DateTime::createFromImmutable($calledAt));
+        $this->entityAccessor->registerCall($pageCall, $calledAt);
 
         $hit = $this->pageCallHitFactory->create();
         $this->entityAccessor->initializeHit(
@@ -221,7 +221,7 @@ class PageCallController extends AbstractController
             $headers['X-RateLimit-Remaining'] = (string) $decision->remainingTokens;
         }
         if (null !== $decision->retryAfter) {
-            $headers['Retry-After'] = $decision->retryAfter->format(DATE_RFC7231);
+            $headers['Retry-After'] = $decision->retryAfter->setTimezone(new \DateTimeZone('UTC'))->format('D, d M Y H:i:s \G\M\T');
         }
 
         return new JsonResponse(

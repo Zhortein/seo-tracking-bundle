@@ -57,8 +57,8 @@ final readonly class DoctrineJourneyDataSource implements JourneyDataSourceInter
             ->innerJoin('hit.pageCall', 'pageCall')
             ->leftJoin('hit.parentHit', 'parent')
             ->leftJoin('parent.pageCall', 'parentPageCall')
-            ->orderBy('hit.calledAt', 'ASC')
-            ->addOrderBy($identifier, 'ASC');
+            ->orderBy('hit.calledAt', \SortDirection::Ascending)
+            ->addOrderBy($identifier, \SortDirection::Ascending);
 
         if (null !== $filter->from) {
             $queryBuilder

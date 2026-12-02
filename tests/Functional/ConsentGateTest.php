@@ -66,7 +66,7 @@ final class ConsentGateTest extends TestCase
                 ->setContent(null)
                 ->setNbCalls(1)
                 ->setFirstCalledAt(new \DateTimeImmutable('2026-01-01'))
-                ->setLastCalledAt(new \DateTime('2026-01-01'))
+                ->setLastCalledAt(new \DateTimeImmutable('2026-01-01'))
                 ->setBot(false);
             $hit = (new PageCallHit())
                 ->setPageCall($pageCall)

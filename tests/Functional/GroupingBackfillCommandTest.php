@@ -84,7 +84,7 @@ final class GroupingBackfillCommandTest extends TestCase
             self::assertInstanceOf(PageCall::class, $merged);
             self::assertSame(3, $merged->getNbCalls());
             self::assertEquals(new \DateTimeImmutable('2026-01-01'), $merged->getFirstCalledAt());
-            self::assertEquals(new \DateTime('2026-01-03'), $merged->getLastCalledAt());
+            self::assertEquals(new \DateTimeImmutable('2026-01-03'), $merged->getLastCalledAt());
 
             $rerun = new CommandTester($command);
             self::assertSame(Command::SUCCESS, $rerun->execute(['--apply' => true, '--merge-duplicates' => true]));
@@ -130,7 +130,7 @@ final class GroupingBackfillCommandTest extends TestCase
             ->setContent(null)
             ->setNbCalls(1)
             ->setFirstCalledAt($calledAt)
-            ->setLastCalledAt(\DateTime::createFromImmutable($calledAt))
+            ->setLastCalledAt($calledAt)
             ->setBot(false);
     }
 

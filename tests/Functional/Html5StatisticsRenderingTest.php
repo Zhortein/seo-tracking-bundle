@@ -58,7 +58,7 @@ final class Html5StatisticsRenderingTest extends TestCase
                 ->setGroupingKey(hash('sha256', 'html5-rendered'))
                 ->setNbCalls(1)
                 ->setFirstCalledAt($calledAt)
-                ->setLastCalledAt(\DateTime::createFromImmutable($calledAt))
+                ->setLastCalledAt($calledAt)
                 ->setBot(false);
             $hit = (new PageCallHit())
                 ->setPageCall($pageCall)

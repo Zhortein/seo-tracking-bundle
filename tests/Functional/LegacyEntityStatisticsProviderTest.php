@@ -43,7 +43,7 @@ final class LegacyEntityStatisticsProviderTest extends TestCase
                 ->setRoute('legacy')
                 ->setNbCalls(1)
                 ->setFirstCalledAt($calledAt)
-                ->setLastCalledAt(\DateTime::createFromImmutable($calledAt))
+                ->setLastCalledAt($calledAt)
                 ->setBot(false);
             $hit = (new LegacyPageCallHit())
                 ->setPageCall($pageCall)

@@ -10,6 +10,32 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [2.0.0] – 2026-12-02
+
+### Changed
+
+- Required PHP 8.6, Symfony 8.2, Doctrine DBAL 4.6, Doctrine ORM 3.8 and
+  DoctrineBundle 3.4 or later.
+- Stored `lastCalledAt` as a `\DateTimeImmutable`, like the other dates. A
+  custom page-call entity's `setLastCalledAt()` now receives one. The column
+  type is unchanged, so no migration is needed.
+
+### Fixed
+
+- Registered the Stimulus controller with AssetMapper on Symfony 8.2, where
+  AssetMapper has its own bundle.
+- Stopped counting a page view again each time its tab is shown again. A page
+  restored from the back-forward cache is still tracked again.
+- Sent the `Retry-After` header of rate-limited requests in GMT without the
+  constant PHP 8.5 deprecates.
+- Removed the Doctrine mapping alias that DoctrineBundle 3.4 deprecates.
+
+### Migration
+
+- No Doctrine schema migration is required. Update the bundle in the same deployment as Symfony 8.2. See [`docs/upgrade-2.0.md`](docs/upgrade-2.0.md).
+
+---
+
 ## [1.7.2] – 2026-08-04
 
 ### Fixed
