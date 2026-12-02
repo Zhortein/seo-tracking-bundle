@@ -4,7 +4,10 @@
         bootstrap="tests/bootstrap.php"
         cacheDirectory=".phpunit.cache"
         colors="true"
-        executionOrder="depends,defects"
+        executionOrder="defects"
+        failOnDeprecation="true"
+        failOnNotice="true"
+        failOnPhpunitDeprecation="true"
         failOnWarning="true"
         failOnRisky="true"
         beStrictAboutTestsThatDoNotTestAnything="true"
@@ -24,4 +27,11 @@
             <directory>tests</directory>
         </testsuite>
     </testsuites>
+
+    <!-- Symfony and Doctrine report deprecations silenced, which would otherwise never fail the suite. -->
+    <source ignoreSuppressionOfDeprecations="true">
+        <include>
+            <directory>src</directory>
+        </include>
+    </source>
 </phpunit>

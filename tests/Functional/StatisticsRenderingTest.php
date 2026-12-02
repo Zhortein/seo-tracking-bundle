@@ -46,7 +46,7 @@ final class StatisticsRenderingTest extends TestCase
                 ->setGroupingKey(hash('sha256', 'rendered'))
                 ->setNbCalls(1)
                 ->setFirstCalledAt($calledAt)
-                ->setLastCalledAt(\DateTime::createFromImmutable($calledAt))
+                ->setLastCalledAt($calledAt)
                 ->setBot(false);
             $hit = (new PageCallHit())
                 ->setPageCall($pageCall)

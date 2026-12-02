@@ -12,7 +12,7 @@ presentation.
 ## What it provides
 
 - asynchronous page-view and exit tracking for classic, Turbo and
-  visibility-change navigation;
+  back-forward cache navigation, counting a tab shown again only once;
 - canonical URL and UTM grouping with portable behavior on supported
   databases;
 - IPv4 and IPv6 anonymization with configurable prefixes;
@@ -36,15 +36,15 @@ controls, retention rules and privacy information in the host application.
 
 | Layer | Supported versions |
 |---|---|
-| PHP | 8.3+ |
-| Symfony and AssetMapper | 7.3, 7.4 and 8.x |
-| Doctrine DBAL | 3.x and 4.x |
-| DoctrineBundle | 2.15+ and 3.2+ |
-| Doctrine ORM | 3.3+ and 4.x |
+| PHP | 8.6+ |
+| Symfony and AssetMapper | 8.2+ |
+| Doctrine DBAL | 4.6+ |
+| DoctrineBundle | 3.4+ |
+| Doctrine ORM | 3.8+ |
 | Stimulus | 3.x |
 
-CI exercises PHP 8.3–8.5, Symfony 7.3–8.1, Node 22/24, SQLite,
-PostgreSQL 16 and MySQL 8.4. Other Doctrine platforms may work through the
+CI exercises PHP 8.6, Symfony 8.2, Node 24/26, SQLite,
+PostgreSQL 18 and MySQL 9.7. Other Doctrine platforms may work through the
 portable abstractions, but they are not part of the published CI guarantee.
 
 ## Quick start
@@ -135,17 +135,17 @@ Start with the [documentation index](docs/index.md).
 
 ## Upgrading
 
-The latest release is 1.7:
+The latest release is 2.0:
 
 ```bash
-composer require zhortein/seo-tracking-bundle:^1.7
+composer require zhortein/seo-tracking-bundle:^2.0
 php bin/console asset-map:compile
 ```
 
-Version 1.7 requires no Doctrine migration and keeps report caching disabled by
-default. Applications upgrading from an older release must still apply the
-schema changes introduced in 1.3 and 1.6 where applicable. Follow the
-[1.7 upgrade and rollback guide](docs/upgrade-1.7.md) and the
+Version 2.0 requires PHP 8.6 and Symfony 8.2, and no Doctrine migration.
+Applications upgrading from an older release must still apply the schema
+changes introduced in 1.3 and 1.6 where applicable. Follow the
+[2.0 upgrade and rollback guide](docs/upgrade-2.0.md) and the
 [changelog](CHANGELOG.md).
 
 ## Contributing

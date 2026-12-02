@@ -1,6 +1,6 @@
 # Application cookbook
 
-These recipes use the public 1.7 APIs and are intended to be adapted inside a
+These recipes use the public 2.0 APIs and are intended to be adapted inside a
 consuming Symfony application. They do not create public dashboard or export
 routes automatically; authorization remains application-owned.
 

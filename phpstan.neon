@@ -1,4 +1,5 @@
 includes:
+    - vendor/phpstan/phpstan-deprecation-rules/rules.neon
     - vendor/phpstan/phpstan-symfony/extension.neon
     - vendor/phpstan/phpstan-doctrine/extension.neon
 
@@ -7,3 +8,8 @@ parameters:
     paths:
         - src
         - tests
+    ignoreErrors:
+        # Symfony's KernelInterface still types its bundles with the BundleInterface it deprecates.
+        -
+            identifier: return.deprecatedInterface
+            path: tests/Fixtures/TestKernel.php

@@ -1,10 +1,11 @@
 # —— 🛠️ Configuration ————————————————————————————————————————————————————————————————
 .DEFAULT_GOAL := help
-.PHONY: help csfixer phpstan installdeps updatedeps composer test
+.PHONY: help build csfixer phpstan installdeps updatedeps composer test
 
-PHP_IMAGE := php:8.3-cli
+PHP_IMAGE := zhortein-seo-tracking-tools:php86
 DOCKER_VOLUME := -v "$(PWD)":/app -w /app
-DOCKER_RUN := docker run --rm -it $(DOCKER_VOLUME) $(PHP_IMAGE)
+TTY := $(shell test -t 0 && echo -it)
+DOCKER_RUN := docker run --rm $(TTY) --user $(shell id -u):$(shell id -g) -e COMPOSER_HOME=/tmp/composer $(DOCKER_VOLUME) $(PHP_IMAGE)
 
 
 ## —— 🎵 🐳 Zhortein's SEO Tracking Bundle Makefile 🐳 🎵 ——————————————————————————————————
@@ -17,16 +18,17 @@ help: ## 📖 Show available commands
 		| sed -e 's/\[32m##/[33m/'
 
 ## —— 🐳 Docker-based Composer actions ————————————————————————————————————————————
-installdeps: ## Install Composer deps in container
-	$(DOCKER_RUN) bash -c "apt update && apt install -y unzip git zip curl > /dev/null && \
-		curl -sS https://getcomposer.org/installer | php && \
-		php composer.phar install"
+build: ## Build the PHP tooling image
+	docker build -t $(PHP_IMAGE) docker
 
-updatedeps: ## Update Composer deps in container
-	$(DOCKER_RUN) bash -c "php composer.phar update"
+installdeps: build ## Install Composer deps in container
+	$(DOCKER_RUN) composer install
+
+updatedeps: build ## Update Composer deps in container
+	$(DOCKER_RUN) composer update
 
 composer: ## Run composer in container (usage: make composer ARGS='update')
-	$(DOCKER_RUN) php composer.phar $(ARGS)
+	$(DOCKER_RUN) composer $(ARGS)
 
 ## —— 🧪 QA tools ———————————————————————————————————————————————————————————————————————————
 csfixer: ## Run PHP-CS-Fixer on src/ and tests/

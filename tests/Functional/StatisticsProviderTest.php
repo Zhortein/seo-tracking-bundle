@@ -139,7 +139,7 @@ final class StatisticsProviderTest extends TestCase
             ->setGroupingKey(hash('sha256', $slug))
             ->setNbCalls(1)
             ->setFirstCalledAt($calledAt)
-            ->setLastCalledAt(\DateTime::createFromImmutable($calledAt))
+            ->setLastCalledAt($calledAt)
             ->setBot($bot);
         $hit = (new PageCallHit())
             ->setPageCall($pageCall)

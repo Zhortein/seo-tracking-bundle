@@ -75,7 +75,7 @@ final class JourneyProviderTest extends TestCase
             ->setRoute($slug)
             ->setNbCalls(1)
             ->setFirstCalledAt($calledAt)
-            ->setLastCalledAt(\DateTime::createFromImmutable($calledAt))
+            ->setLastCalledAt($calledAt)
             ->setBot($bot);
         $hit = (new PageCallHit())
             ->setPageCall($pageCall)

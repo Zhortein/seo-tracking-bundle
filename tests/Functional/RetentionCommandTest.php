@@ -77,7 +77,7 @@ final class RetentionCommandTest extends TestCase
             self::assertInstanceOf(PageCallHit::class, $reloadedRecent);
             self::assertSame(1, $reloadedMixed->getNbCalls());
             self::assertEquals(new \DateTimeImmutable('2026-07-01'), $reloadedMixed->getFirstCalledAt());
-            self::assertEquals(new \DateTime('2026-07-01'), $reloadedMixed->getLastCalledAt());
+            self::assertEquals(new \DateTimeImmutable('2026-07-01'), $reloadedMixed->getLastCalledAt());
             self::assertNull($reloadedRecent->getParentHit());
             self::assertSame(0, $reloadedEmpty->getNbCalls());
             self::assertNull($reloadedEmpty->getLastCalledAt());
@@ -144,7 +144,7 @@ final class RetentionCommandTest extends TestCase
                 ->setContent(null)
                 ->setNbCalls(1)
                 ->setFirstCalledAt(new \DateTimeImmutable('2025-01-01'))
-                ->setLastCalledAt(new \DateTime('2025-01-01'))
+                ->setLastCalledAt(new \DateTimeImmutable('2025-01-01'))
                 ->setBot(false);
             $hit = (new CustomPageCallHit())
                 ->setPageCall($pageCall)
@@ -211,7 +211,7 @@ final class RetentionCommandTest extends TestCase
             ->setContent(null)
             ->setNbCalls($calls)
             ->setFirstCalledAt(new \DateTimeImmutable($firstCalledAt))
-            ->setLastCalledAt(new \DateTime($lastCalledAt))
+            ->setLastCalledAt(new \DateTimeImmutable($lastCalledAt))
             ->setBot(false);
     }
 

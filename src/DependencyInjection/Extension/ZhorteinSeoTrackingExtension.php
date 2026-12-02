@@ -2,7 +2,6 @@
 
 namespace Zhortein\SeoTrackingBundle\DependencyInjection\Extension;
 
-use Symfony\Component\AssetMapper\AssetMapperInterface;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Definition;
@@ -97,12 +96,10 @@ YAML);
 
     public function prepend(ContainerBuilder $container): void
     {
-        // ✅ Charger la config utilisateur
         $configs = $container->getExtensionConfig($this->getAlias());
         $configuration = new Configuration();
         $config = $this->processConfiguration($configuration, $configs);
 
-        // Register dynamic targetEntities for Doctrine
         $container->prependExtensionConfig('doctrine', [
             'orm' => [
                 'mappings' => [
@@ -111,7 +108,6 @@ YAML);
                         'type' => 'attribute',
                         'dir' => realpath(__DIR__.'/../../Entity'),
                         'prefix' => 'Zhortein\SeoTrackingBundle\Entity',
-                        'alias' => 'ZhorteinSeoTracking',
                     ],
                 ],
                 'resolve_target_entities' => [
@@ -121,34 +117,11 @@ YAML);
             ],
         ]);
 
-        $this->configureAssetMapper($container);
-    }
-
-    private function configureAssetMapper(ContainerBuilder $container): void
-    {
-        if (!$this->isAssetMapperAvailable($container)) {
-            return;
-        }
-
-        $container->prependExtensionConfig('framework', [
-            'asset_mapper' => [
-                'paths' => [
-                    __DIR__.'/../../../assets/dist' => '@zhortein/seo-tracking-bundle',
-                ],
+        $container->prependExtensionConfig('asset_mapper', [
+            'paths' => [
+                __DIR__.'/../../../assets/dist' => '@zhortein/seo-tracking-bundle',
             ],
         ]);
-    }
-
-    private function isAssetMapperAvailable(ContainerBuilder $container): bool
-    {
-        if (!interface_exists(AssetMapperInterface::class)) {
-            return false;
-        }
-
-        /** @var array<string, string|int|bool|float|null> $frameworkBundle */
-        $frameworkBundle = $container->getParameter('kernel.bundles_metadata')['FrameworkBundle'] ?? null;
-
-        return $frameworkBundle && is_file($frameworkBundle['path'].'/Resources/config/asset_mapper.php');
     }
 
     private function optionalString(mixed $value, string $option): ?string

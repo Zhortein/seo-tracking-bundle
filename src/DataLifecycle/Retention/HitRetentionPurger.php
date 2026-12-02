@@ -195,7 +195,7 @@ final readonly class HitRetentionPurger implements HitRetentionPurgerInterface
             ->from($this->pageCallHitClass, 'hit')
             ->innerJoin('hit.pageCall', 'pageCall')
             ->where('hit.calledAt < :cutoff')
-            ->orderBy(sprintf('hit.%s', $hitIdentifier), 'ASC')
+            ->orderBy(sprintf('hit.%s', $hitIdentifier), \SortDirection::Ascending)
             ->setParameter('cutoff', $cutoff)
             ->setMaxResults($batchSize)
             ->getQuery()
@@ -229,8 +229,8 @@ final readonly class HitRetentionPurger implements HitRetentionPurgerInterface
             return false;
         }
 
-        $firstHit = $this->datedBoundaryHit($entityManager, 'ASC', $pageCall);
-        $lastHit = $this->datedBoundaryHit($entityManager, 'DESC', $pageCall);
+        $firstHit = $this->datedBoundaryHit($entityManager, \SortDirection::Ascending, $pageCall);
+        $lastHit = $this->datedBoundaryHit($entityManager, \SortDirection::Descending, $pageCall);
         $firstCalledAt = $firstHit instanceof PageCallHitInterface
             ? $hitMetadata->getFieldValue($firstHit, 'calledAt')
             : null;
@@ -244,7 +244,7 @@ final readonly class HitRetentionPurger implements HitRetentionPurgerInterface
         $pageCallMetadata->setFieldValue(
             $pageCall,
             'lastCalledAt',
-            $lastCalledAt instanceof \DateTimeInterface ? \DateTime::createFromInterface($lastCalledAt) : null,
+            $lastCalledAt instanceof \DateTimeInterface ? \DateTimeImmutable::createFromInterface($lastCalledAt) : null,
         );
 
         return true;
@@ -252,7 +252,7 @@ final readonly class HitRetentionPurger implements HitRetentionPurgerInterface
 
     private function datedBoundaryHit(
         EntityManagerInterface $entityManager,
-        string $direction,
+        \SortDirection $direction,
         PageCallInterface $pageCall,
     ): ?PageCallHitInterface {
         $hit = $entityManager->createQueryBuilder()

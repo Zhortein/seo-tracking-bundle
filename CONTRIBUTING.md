@@ -67,10 +67,9 @@ npm run lint
 npm test
 ```
 
-GitHub Actions runs these checks on PHP 8.3, 8.4 and 8.5 (lowest and current
-supported dependencies), plus Node.js 22 and 24. The default schema and
-functional grouping behavior are also exercised on SQLite, PostgreSQL 16 and
-MySQL 8.4.
+GitHub Actions runs these checks on PHP 8.6 (lowest and current supported
+dependencies), plus Node.js 24 and 26. The default schema and functional
+grouping behavior are also exercised on SQLite, PostgreSQL 18 and MySQL 9.7.
 
 The PHPUnit suite includes documentation integrity checks. It verifies that
 the required guides exist, the documentation index covers every topic, local

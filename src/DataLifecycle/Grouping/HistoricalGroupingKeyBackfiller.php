@@ -164,7 +164,7 @@ final readonly class HistoricalGroupingKeyBackfiller
             ->select('pageCall')
             ->from($this->pageCallClass, 'pageCall')
             ->where('pageCall.groupingKey IS NULL')
-            ->orderBy(sprintf('pageCall.%s', $identifier), 'ASC')
+            ->orderBy(sprintf('pageCall.%s', $identifier), \SortDirection::Ascending)
             ->getQuery();
 
         foreach ($query->toIterable() as $pageCall) {
