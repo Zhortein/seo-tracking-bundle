@@ -60,6 +60,7 @@ export default class extends Controller {
         document.addEventListener('turbo:before-cache', this.onTurboBeforePageChange);
         document.addEventListener('turbo:load', this.onTurboLoad);
         window.addEventListener('pagehide', this.onPageHide);
+        window.addEventListener('pageshow', this.onPageShow);
         this.attachedConsentGrantEvent = this.consentGrantEventValue || DEFAULT_CONSENT_GRANT_EVENT;
         this.attachedConsentRevokeEvent = this.consentRevokeEventValue || DEFAULT_CONSENT_REVOKE_EVENT;
         document.addEventListener(this.attachedConsentGrantEvent, this.onConsentGranted);
@@ -78,6 +79,7 @@ export default class extends Controller {
         document.removeEventListener('turbo:before-cache', this.onTurboBeforePageChange);
         document.removeEventListener('turbo:load', this.onTurboLoad);
         window.removeEventListener('pagehide', this.onPageHide);
+        window.removeEventListener('pageshow', this.onPageShow);
         if (this.attachedConsentGrantEvent) {
             document.removeEventListener(this.attachedConsentGrantEvent, this.onConsentGranted);
         }
@@ -238,11 +240,10 @@ export default class extends Controller {
         }
     }
 
+    // A tab shown again is the same page view, never counted twice.
     onVisibilityChange = () => {
         if ('hidden' === document.visibilityState) {
             this.closeCurrentHit();
-        } else if ('visible' === document.visibilityState && this.connected) {
-            void this.trackCurrentPage();
         }
     };
 
@@ -260,10 +261,16 @@ export default class extends Controller {
         this.closeCurrentHit();
     };
 
+    onPageShow = (event) => {
+        if (event.persisted && this.connected) {
+            void this.trackCurrentPage();
+        }
+    };
+
     onConsentGranted = () => {
         this.trackingAllowed = true;
         this.consentGrantedValue = true;
-        if (this.connected && 'hidden' !== document.visibilityState) {
+        if (this.connected) {
             void this.trackCurrentPage();
         }
     };

@@ -71,6 +71,9 @@ can be cut by consent, retention, browser behavior or failed requests.
    close the current hit through `sendBeacon()` or a keepalive `fetch()`.
 7. Repeated closure is idempotent.
 
+A tab shown again does not create a new hit, while a page restored from the
+back-forward cache is tracked again as a new visit.
+
 When JavaScript or the network is unavailable, navigation continues and no
 client-side hit is created. An exit request is best effort, so statistics
 distinguish open and closed hits and duration metrics use only usable closed
