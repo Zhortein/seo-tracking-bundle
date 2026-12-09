@@ -6,6 +6,7 @@ namespace Zhortein\SeoTrackingBundle\Controller;
 
 use Doctrine\DBAL\Exception\DriverException;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
+use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
 use Psr\Log\LoggerInterface;
@@ -165,28 +166,69 @@ class PageCallController extends AbstractController
     /**
      * @return array{PageCallInterface, PageCallHitInterface}
      */
-    private function storeHit(EntityManagerInterface $em, Request $request, TrackingPayload $payload, string $groupingKey, bool $bot, \DateTimeImmutable $calledAt): array
-    {
+    private function storeHit(
+        EntityManagerInterface $em,
+        Request $request,
+        TrackingPayload $payload,
+        string $groupingKey,
+        bool $bot,
+        \DateTimeImmutable $calledAt,
+    ): array {
+        $write = fn (EntityManagerInterface $manager): array => $this->writeHit($manager, $request, $payload, $groupingKey, $bot, $calledAt);
+
         try {
-            return $this->writeHit($em, $request, $payload, $groupingKey, $bot, $calledAt);
+            return $write($em);
         } catch (UniqueConstraintViolationException $exception) {
             // Another request created the same page call meanwhile: the hit joins it.
-            return $this->writeHit($this->reopenedManager($em) ?? throw $exception, $request, $payload, $groupingKey, $bot, $calledAt);
+            return $write($this->reopenedManager($em) ?? throw $exception);
         }
     }
 
     /**
      * @return array{PageCallInterface, PageCallHitInterface}
      */
-    private function writeHit(EntityManagerInterface $em, Request $request, TrackingPayload $payload, string $groupingKey, bool $bot, \DateTimeImmutable $calledAt): array
-    {
+    private function writeHit(
+        EntityManagerInterface $em,
+        Request $request,
+        TrackingPayload $payload,
+        string $groupingKey,
+        bool $bot,
+        \DateTimeImmutable $calledAt,
+    ): array {
+        // Looked up outside the transaction, which an identifier PostgreSQL refuses would abort.
+        $parentHit = null === $payload->parentHitId ? null : $this->findHit($em, $payload->parentHitId);
+
         $pageCall = $this->findPageCall($em, $payload, $groupingKey, $bot);
-        if (null === $pageCall) {
-            $pageCall = $this->pageCallFactory->create();
-            $this->entityAccessor->initializePageCall($pageCall, $payload, $groupingKey, $bot, $calledAt);
-            $em->persist($pageCall);
+        if (null !== $pageCall) {
+            return $em->wrapInTransaction(function () use ($em, $request, $payload, $pageCall, $parentHit, $bot, $calledAt): array {
+                // Read again under a row lock, so that a call counted by another request meanwhile is kept.
+                $em->refresh($pageCall, LockMode::PESSIMISTIC_WRITE);
+
+                return $this->addHit($em, $request, $payload, $pageCall, $parentHit, $bot, $calledAt);
+            });
         }
 
+        $pageCall = $this->pageCallFactory->create();
+        $this->entityAccessor->initializePageCall($pageCall, $payload, $groupingKey, $bot, $calledAt);
+        $em->persist($pageCall);
+        $written = $this->addHit($em, $request, $payload, $pageCall, $parentHit, $bot, $calledAt);
+        $em->flush();
+
+        return $written;
+    }
+
+    /**
+     * @return array{PageCallInterface, PageCallHitInterface}
+     */
+    private function addHit(
+        EntityManagerInterface $em,
+        Request $request,
+        TrackingPayload $payload,
+        PageCallInterface $pageCall,
+        ?PageCallHitInterface $parentHit,
+        bool $bot,
+        \DateTimeImmutable $calledAt,
+    ): array {
         $this->entityAccessor->registerCall($pageCall, $calledAt);
 
         $hit = $this->pageCallHitFactory->create();
@@ -201,16 +243,12 @@ class PageCallController extends AbstractController
             $calledAt,
         );
 
-        if (null !== $payload->parentHitId) {
-            $parentHit = $this->findHit($em, $payload->parentHitId);
-            if (null !== $parentHit) {
-                $this->entityAccessor->setParentHit($hit, $parentHit);
-            }
+        if (null !== $parentHit) {
+            $this->entityAccessor->setParentHit($hit, $parentHit);
         }
 
         $this->entityAccessor->updateDuration($hit);
         $em->persist($hit);
-        $em->flush();
 
         return [$pageCall, $hit];
     }

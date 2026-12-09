@@ -89,7 +89,9 @@ UPDATE seo_page_call_hit SET referrer = NULL WHERE referrer LIKE '%/%';
    allowed.
 2. The endpoint validates the payload (32 KiB at most), consent and optional
    rate limit before any row is written.
-3. The page call is found or created from the functional grouping key.
+3. The page call is found or created from the functional grouping key. An
+   existing one stays locked until its hit is written, so that page views of
+   the same page at the same time are all counted in `nbCalls`.
 4. A new hit is stored and its identifier is returned to the browser, with an
    exit token signed by `kernel.secret` that alone closes the hit.
 5. The controller stores that identifier in session storage for the next

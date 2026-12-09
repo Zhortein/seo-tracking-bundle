@@ -4,6 +4,11 @@ declare(strict_types=1);
 
 namespace Zhortein\SeoTrackingBundle\Tests\Functional;
 
+use Doctrine\DBAL\DriverManager;
+use Doctrine\DBAL\Exception\DriverException;
+use Doctrine\DBAL\Platforms\AbstractMySQLPlatform;
+use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
+use Doctrine\DBAL\Tools\DsnParser;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
@@ -22,6 +27,8 @@ use Zhortein\SeoTrackingBundle\Journey\Filter\JourneyFilter;
 use Zhortein\SeoTrackingBundle\Journey\JourneyProviderInterface;
 use Zhortein\SeoTrackingBundle\Statistics\Filter\StatisticsFilter;
 use Zhortein\SeoTrackingBundle\Statistics\StatisticsProviderInterface;
+use Zhortein\SeoTrackingBundle\Tests\Fixtures\ConcurrentCreationTestKernel;
+use Zhortein\SeoTrackingBundle\Tests\Fixtures\ConcurrentPageCallHitFactory;
 use Zhortein\SeoTrackingBundle\Tests\Fixtures\TestKernel;
 use Zhortein\SeoTrackingBundle\Tests\Fixtures\TimezonedCalledAtTestKernel;
 
@@ -64,6 +71,81 @@ final class DatabaseSchemaCompatibilityTest extends TestCase
             self::assertSame(1, $journeys->report(new JourneyFilter($from, $to))->summary->observedHits);
             self::assertSame(0, $purger->purge(new RetentionPurgeOptions($from))->candidateHits);
         } finally {
+            if ($schemaTool instanceof SchemaTool && [] !== $metadata) {
+                $schemaTool->dropSchema(array_reverse($metadata));
+            }
+            $kernel->shutdown();
+        }
+    }
+
+    #[RunInSeparateProcess]
+    public function testACallCountedByAnotherRequestMeanwhileIsKept(): void
+    {
+        $kernel = new ConcurrentCreationTestKernel('test', true);
+        $kernel->boot();
+        $schemaTool = null;
+        $metadata = [];
+        $other = null;
+
+        try {
+            $container = $kernel->getContainer()->get('test.service_container');
+            self::assertInstanceOf(ContainerInterface::class, $container);
+            $entityManager = $container->get(EntityManagerInterface::class);
+            $controller = $container->get(PageCallController::class);
+            $dispatcher = $container->get(EventDispatcherInterface::class);
+            $hitFactory = $container->get(ConcurrentPageCallHitFactory::class);
+            self::assertInstanceOf(EntityManagerInterface::class, $entityManager);
+            self::assertInstanceOf(PageCallController::class, $controller);
+            self::assertInstanceOf(EventDispatcherInterface::class, $dispatcher);
+            self::assertInstanceOf(ConcurrentPageCallHitFactory::class, $hitFactory);
+
+            $platform = $entityManager->getConnection()->getDatabasePlatform();
+            $lockTimeout = match (true) {
+                $platform instanceof PostgreSQLPlatform => "SET lock_timeout = '500ms'",
+                $platform instanceof AbstractMySQLPlatform => 'SET SESSION innodb_lock_wait_timeout = 1',
+                default => null,
+            };
+            if (null === $lockTimeout) {
+                self::markTestSkipped('Two requests write one row at a time only on a database with row locks.');
+            }
+
+            $metadata = [$entityManager->getClassMetadata(PageCall::class), $entityManager->getClassMetadata(PageCallHit::class)];
+            $schemaTool = new SchemaTool($entityManager);
+            $schemaTool->createSchema($metadata);
+            $request = static fn (): Request => new Request(content: '{"url":"https://example.test/busy"}');
+            $first = $controller->track($request(), $entityManager, $dispatcher);
+            self::assertSame(200, $first->getStatusCode());
+
+            // Another request counts a call to the same page while this one writes its hit.
+            $dsnParser = new DsnParser(['mariadb' => 'pdo_mysql', 'mysql' => 'pdo_mysql', 'postgresql' => 'pdo_pgsql']);
+            $other = DriverManager::getConnection($dsnParser->parse((string) getenv('SEO_TRACKING_TEST_DATABASE_URL')));
+            $other->executeStatement($lockTimeout);
+            $countAnotherCall = static fn (): int|string => $other->executeStatement(sprintf(
+                'UPDATE %s SET %2$s = %2$s + 1',
+                $metadata[0]->getTableName(),
+                $metadata[0]->getColumnName('nbCalls'),
+            ));
+            $waiting = false;
+            $hitFactory->concurrentRequest = static function () use ($countAnotherCall, &$waiting): void {
+                try {
+                    $countAnotherCall();
+                } catch (DriverException) {
+                    // It waits for this request to finish writing.
+                    $waiting = true;
+                }
+            };
+            $second = $controller->track($request(), $entityManager, $dispatcher);
+            self::assertSame(200, $second->getStatusCode());
+            if ($waiting) {
+                $countAnotherCall();
+            }
+
+            $entityManager->clear();
+            $pageCall = $entityManager->getRepository(PageCall::class)->findOneBy([]);
+            self::assertInstanceOf(PageCall::class, $pageCall);
+            self::assertSame(3, $pageCall->getNbCalls());
+        } finally {
+            $other?->close();
             if ($schemaTool instanceof SchemaTool && [] !== $metadata) {
                 $schemaTool->dropSchema(array_reverse($metadata));
             }
