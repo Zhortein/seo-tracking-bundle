@@ -40,10 +40,6 @@ final class StatisticsCacheTest extends TestCase
             $generator->generate(new StatisticsFilter(dimensions: ['version' => '1']), 10),
         );
         self::assertNotSame($generator->generate($first, 10), $generator->generate($first, 20));
-        self::assertNotSame(
-            $generator->generate(new StatisticsFilter(dimensions: ['version' => 1]), 10),
-            $generator->generate(new StatisticsFilter(dimensions: ['version' => 1.0]), 10),
-        );
     }
 
     public function testOptionalCacheFailuresDoNotBreakReportComputation(): void

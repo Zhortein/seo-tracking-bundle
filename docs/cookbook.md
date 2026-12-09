@@ -120,8 +120,8 @@ $filter = new StatisticsFilter(
 $report = $statistics->report($filter);
 ```
 
-All supplied dimensions must match. The boolean `true`, integer `1`, float
-`1.0` and string `"1"` are different values.
+All supplied dimensions must match. The boolean `true`, the number `1` and the
+string `"1"` are different values.
 
 ## Browse observations with bounded memory
 

@@ -79,7 +79,7 @@ Use a dedicated pool when the adapter supports it. The bundle stores `Statistics
 - the ranking limit;
 - an internal cache-key schema version.
 
-Equivalent instants and normalized dimension maps therefore share a key, while the integer `1`, float `1.0` and string `"1"` remain distinct.
+Equivalent instants and normalized dimension maps therefore share a key, while the number `1` and the string `"1"` remain distinct.
 
 The TTL is deliberately explicit because tracking creates and closes hits continuously. The bundle does not clear an entire application cache pool after each hit. A cache backend read or write failure is fail-open: the requested report is computed and returned instead of turning an optional optimization into an analytics outage.
 

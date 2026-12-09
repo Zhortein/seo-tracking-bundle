@@ -50,7 +50,9 @@ final readonly class TrackingDimensionNormalizer
                 if (!is_finite($dimension)) {
                     throw new \InvalidArgumentException(sprintf('Dimension "%s" must be a finite number.', $key));
                 }
-                $normalized[$key] = $dimension;
+                // JSON has one number type, so a browser sends a whole float as the integer.
+                $integer = filter_var($dimension, FILTER_VALIDATE_INT);
+                $normalized[$key] = false === $integer ? $dimension : $integer;
                 continue;
             }
 

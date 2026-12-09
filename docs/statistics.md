@@ -77,7 +77,7 @@ Filter values:
 - `pageType` matches the generic page type sent by the tracker.
 - `dimensions` requires every supplied key/value pair to match exactly on a hit.
 
-Dimension filters use the same keys, scalar types and bounds as collection. Matching is type-sensitive: the integer `1`, the float `1.0` and the string `"1"` are distinct. The default Doctrine source applies these matches after portable JSON hydration instead of relying on database-specific JSON operators.
+Dimension filters use the same keys, scalar types and bounds as collection. Matching is type-sensitive: the number `1` and the string `"1"` are distinct. JSON having one number type, a whole float such as `1.0` is the integer `1`. The default Doctrine source applies these matches after portable JSON hydration instead of relying on database-specific JSON operators.
 
 The ranking limit must be between 1 and 100 and applies independently to the values of each dimension. `StatisticsReport::dimensions` contains a list of `DimensionRanking` DTOs; every ranked value exposes its scalar `value`, display `label`, `type` and `count`.
 

@@ -16,6 +16,7 @@ final class TrackingDimensionNormalizerTest extends TestCase
             'plan' => 'professional',
             'authenticated' => true,
             'score' => 4.5,
+            'ratio' => 2.0,
             'category_id' => 12,
         ]);
 
@@ -23,6 +24,7 @@ final class TrackingDimensionNormalizerTest extends TestCase
             'authenticated' => true,
             'category_id' => 12,
             'plan' => 'professional',
+            'ratio' => 2,
             'score' => 4.5,
         ], $dimensions);
         self::assertNull((new TrackingDimensionNormalizer())->normalize(null));
