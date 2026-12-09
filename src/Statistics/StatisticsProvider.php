@@ -186,7 +186,7 @@ final readonly class StatisticsProvider implements StatisticsProviderInterface
     }
 
     /**
-     * @param array<string, int> $values
+     * @param array<array-key, int> $values
      */
     private function increment(array &$values, ?string $label): void
     {
@@ -213,21 +213,21 @@ final readonly class StatisticsProvider implements StatisticsProviderInterface
     }
 
     /**
-     * @param array<string, int> $values
+     * @param array<array-key, int> $values a label such as "2026" is an integer key
      *
      * @return list<RankedValue>
      */
     private function rank(array $values, int $limit): array
     {
-        uksort($values, static function (string $left, string $right) use ($values): int {
+        uksort($values, static function (int|string $left, int|string $right) use ($values): int {
             $byCount = $values[$right] <=> $values[$left];
 
-            return 0 !== $byCount ? $byCount : strnatcasecmp($left, $right);
+            return 0 !== $byCount ? $byCount : strnatcasecmp((string) $left, (string) $right);
         });
 
         $ranked = [];
         foreach (array_slice($values, 0, $limit, true) as $label => $count) {
-            $ranked[] = new RankedValue($label, $count);
+            $ranked[] = new RankedValue((string) $label, $count);
         }
 
         return $ranked;

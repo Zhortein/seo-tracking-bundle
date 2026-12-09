@@ -8,6 +8,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- Ranked numeric labels such as `utm_campaign=2026`, which made the whole
+  report fail.
+
 ---
 
 ## [2.0.0] – 2026-12-02

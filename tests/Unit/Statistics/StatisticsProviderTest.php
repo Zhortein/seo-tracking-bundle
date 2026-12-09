@@ -111,6 +111,21 @@ final class StatisticsProviderTest extends TestCase
         self::assertSame(['boolean', 'boolean'], array_column($report->dimensions[0]->values, 'type'));
     }
 
+    public function testNumericLabelsAreRankedAsText(): void
+    {
+        $dataSource = new class implements StatisticsDataSourceInterface {
+            public function observations(StatisticsFilter $filter): iterable
+            {
+                yield new HitObservation(null, false, false, null, '/', null, null, '2026', null, '404', null);
+            }
+        };
+
+        $report = (new StatisticsProvider($dataSource))->report();
+
+        self::assertSame('2026', $report->campaigns[0]->label);
+        self::assertSame('404', $report->pageTypes[0]->label);
+    }
+
     public function testFilterAndLimitValidation(): void
     {
         $this->expectException(\InvalidArgumentException::class);
