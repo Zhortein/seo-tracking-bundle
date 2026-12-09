@@ -18,13 +18,59 @@ use Zhortein\SeoTrackingBundle\DataLifecycle\Retention\HitRetentionPurger;
 use Zhortein\SeoTrackingBundle\DataLifecycle\Retention\RetentionPurgeOptions;
 use Zhortein\SeoTrackingBundle\Entity\PageCall;
 use Zhortein\SeoTrackingBundle\Entity\PageCallHit;
+use Zhortein\SeoTrackingBundle\Journey\Filter\JourneyFilter;
 use Zhortein\SeoTrackingBundle\Journey\JourneyProviderInterface;
 use Zhortein\SeoTrackingBundle\Statistics\Filter\StatisticsFilter;
 use Zhortein\SeoTrackingBundle\Statistics\StatisticsProviderInterface;
 use Zhortein\SeoTrackingBundle\Tests\Fixtures\TestKernel;
+use Zhortein\SeoTrackingBundle\Tests\Fixtures\TimezonedCalledAtTestKernel;
 
 final class DatabaseSchemaCompatibilityTest extends TestCase
 {
+    #[RunInSeparateProcess]
+    public function testPeriodBoundsFollowACalledAtColumnWithATimezone(): void
+    {
+        date_default_timezone_set('Europe/Paris');
+        $kernel = new TimezonedCalledAtTestKernel('test', true);
+        $kernel->boot();
+        $schemaTool = null;
+        $metadata = [];
+
+        try {
+            $container = $kernel->getContainer()->get('test.service_container');
+            self::assertInstanceOf(ContainerInterface::class, $container);
+            $entityManager = $container->get(EntityManagerInterface::class);
+            $statistics = $container->get(StatisticsProviderInterface::class);
+            $journeys = $container->get(JourneyProviderInterface::class);
+            $purger = $container->get(HitRetentionPurger::class);
+            self::assertInstanceOf(EntityManagerInterface::class, $entityManager);
+            self::assertInstanceOf(StatisticsProviderInterface::class, $statistics);
+            self::assertInstanceOf(JourneyProviderInterface::class, $journeys);
+            self::assertInstanceOf(HitRetentionPurger::class, $purger);
+
+            $metadata = [$entityManager->getClassMetadata(PageCall::class), $entityManager->getClassMetadata(PageCallHit::class)];
+            $schemaTool = new SchemaTool($entityManager);
+            $schemaTool->createSchema($metadata);
+            // Written at the time of the default timezone, as the tracking endpoint does.
+            $calledAt = new \DateTimeImmutable('2026-07-10 12:00:00');
+            $pageCall = (new PageCall())->setUrl('https://example.test/timezone')->setNbCalls(1)->setFirstCalledAt($calledAt)->setBot(false);
+            $entityManager->persist($pageCall);
+            $entityManager->persist((new PageCallHit())->setPageCall($pageCall)->setCalledAt($calledAt)->setBot(false));
+            $entityManager->flush();
+
+            $from = new \DateTimeImmutable('2026-07-10 09:59:00 UTC');
+            $to = new \DateTimeImmutable('2026-07-10 10:01:00 UTC');
+            self::assertSame(1, $statistics->report(new StatisticsFilter($from, $to))->summary->pageCalls);
+            self::assertSame(1, $journeys->report(new JourneyFilter($from, $to))->summary->observedHits);
+            self::assertSame(0, $purger->purge(new RetentionPurgeOptions($from))->candidateHits);
+        } finally {
+            if ($schemaTool instanceof SchemaTool && [] !== $metadata) {
+                $schemaTool->dropSchema(array_reverse($metadata));
+            }
+            $kernel->shutdown();
+        }
+    }
+
     #[RunInSeparateProcess]
     public function testDefaultSchemaAndNullUtmGroupingOnConfiguredDatabase(): void
     {

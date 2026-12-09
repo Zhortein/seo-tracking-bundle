@@ -11,6 +11,7 @@ use Zhortein\SeoTrackingBundle\Entity\PageCallHitInterface;
 use Zhortein\SeoTrackingBundle\Statistics\DTO\HitObservation;
 use Zhortein\SeoTrackingBundle\Statistics\Filter\StatisticsFilter;
 use Zhortein\SeoTrackingBundle\Tracking\Dimension\TrackingDimensionNormalizer;
+use Zhortein\SeoTrackingBundle\Tracking\Entity\CalledAtParameter;
 use Zhortein\SeoTrackingBundle\Tracking\Referrer\TrackingReferrerNormalizer;
 
 final readonly class DoctrineStatisticsDataSource implements StatisticsDataSourceInterface
@@ -65,19 +66,18 @@ final readonly class DoctrineStatisticsDataSource implements StatisticsDataSourc
             $queryBuilder->addSelect('hit.referrer AS referrer');
         }
 
-        // Hits are stored without a timezone, at the time of the default one.
-        $storageTimezone = new \DateTimeZone(date_default_timezone_get());
-
         if (null !== $filter->from) {
+            $from = CalledAtParameter::fromInstant($filter->from, $metadata);
             $queryBuilder
                 ->andWhere('hit.calledAt >= :statisticsFrom')
-                ->setParameter('statisticsFrom', $filter->from->setTimezone($storageTimezone));
+                ->setParameter('statisticsFrom', $from->value, $from->type);
         }
 
         if (null !== $filter->to) {
+            $to = CalledAtParameter::fromInstant($filter->to, $metadata);
             $queryBuilder
                 ->andWhere('hit.calledAt <= :statisticsTo')
-                ->setParameter('statisticsTo', $filter->to->setTimezone($storageTimezone));
+                ->setParameter('statisticsTo', $to->value, $to->type);
         }
 
         if (null !== $filter->bot) {

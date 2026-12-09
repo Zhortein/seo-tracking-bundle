@@ -19,7 +19,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   page itself.
 - Ranked numeric labels such as `utm_campaign=2026`, which made the whole
   report fail.
-- Compared period bounds as instants whatever PHP's default timezone.
+- Compared period bounds as instants whatever PHP's default timezone and
+  whether the `calledAt` column keeps a timezone.
 - Shortened a title over 255 characters and a language tag over 10, which
   rejected the page view.
 - Shortened an address over 2048 characters and a UTM value over 255, which

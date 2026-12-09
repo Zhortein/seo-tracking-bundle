@@ -43,7 +43,7 @@ ad-hoc SQL update.
 | `referrer` | Host of the other site the visitor came from, lowercase and without `www.`, never a path or a query. See [where a visit comes from](#where-a-visit-comes-from). |
 | `userAgent` | Raw User-Agent truncated to 512 characters. |
 | `anonymizedIp` | Masked IPv4 or IPv6 address. |
-| `calledAt`, `exitedAt` | Entry and optional exit instants, stored without a timezone at the time of PHP's default one. |
+| `calledAt`, `exitedAt` | Entry and optional exit instants, written at the time of PHP's default timezone, in a column with or without timezone. |
 | `durationSeconds` | Calculated duration when a hit is closed; reports retain only non-negative samples. |
 | `language` | Browser language supplied by JavaScript, shortened to 10 characters as RFC 4647 lookup does. |
 | `screenWidth`, `screenHeight` | Browser screen dimensions when available. |

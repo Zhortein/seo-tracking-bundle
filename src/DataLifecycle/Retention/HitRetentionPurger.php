@@ -9,6 +9,7 @@ use Doctrine\ORM\Mapping\ClassMetadata;
 use Doctrine\Persistence\ManagerRegistry;
 use Zhortein\SeoTrackingBundle\Entity\PageCallHitInterface;
 use Zhortein\SeoTrackingBundle\Entity\PageCallInterface;
+use Zhortein\SeoTrackingBundle\Tracking\Entity\CalledAtParameter;
 
 final readonly class HitRetentionPurger implements HitRetentionPurgerInterface
 {
@@ -40,8 +41,7 @@ final readonly class HitRetentionPurger implements HitRetentionPurgerInterface
         $pageCallMetadata = $entityManager->getClassMetadata($this->pageCallClass);
         $this->validateMetadata($hitMetadata, $pageCallMetadata);
 
-        // Hits are stored without a timezone, at the time of the default one.
-        $cutoff = $options->cutoff->setTimezone(new \DateTimeZone(date_default_timezone_get()));
+        $cutoff = CalledAtParameter::fromInstant($options->cutoff, $hitMetadata);
         $candidateHits = $this->countCandidates($entityManager, $cutoff);
         $affectedPageCalls = $this->countAffectedPageCalls($entityManager, $pageCallMetadata, $cutoff);
         $undatedHits = $this->countUndatedHits($entityManager);
@@ -139,13 +139,13 @@ final readonly class HitRetentionPurger implements HitRetentionPurgerInterface
         );
     }
 
-    private function countCandidates(EntityManagerInterface $entityManager, \DateTimeImmutable $cutoff): int
+    private function countCandidates(EntityManagerInterface $entityManager, CalledAtParameter $cutoff): int
     {
         return (int) $entityManager->createQueryBuilder()
             ->select('COUNT(hit)')
             ->from($this->pageCallHitClass, 'hit')
             ->where('hit.calledAt < :cutoff')
-            ->setParameter('cutoff', $cutoff)
+            ->setParameter('cutoff', $cutoff->value, $cutoff->type)
             ->getQuery()
             ->getSingleScalarResult();
     }
@@ -156,7 +156,7 @@ final readonly class HitRetentionPurger implements HitRetentionPurgerInterface
     private function countAffectedPageCalls(
         EntityManagerInterface $entityManager,
         ClassMetadata $pageCallMetadata,
-        \DateTimeImmutable $cutoff,
+        CalledAtParameter $cutoff,
     ): int {
         $identifier = $pageCallMetadata->getSingleIdentifierFieldName();
 
@@ -165,7 +165,7 @@ final readonly class HitRetentionPurger implements HitRetentionPurgerInterface
             ->from($this->pageCallHitClass, 'hit')
             ->innerJoin('hit.pageCall', 'pageCall')
             ->where('hit.calledAt < :cutoff')
-            ->setParameter('cutoff', $cutoff)
+            ->setParameter('cutoff', $cutoff->value, $cutoff->type)
             ->getQuery()
             ->getSingleScalarResult();
     }
@@ -187,7 +187,7 @@ final readonly class HitRetentionPurger implements HitRetentionPurgerInterface
         EntityManagerInterface $entityManager,
         string $hitIdentifier,
         string $pageCallIdentifier,
-        \DateTimeImmutable $cutoff,
+        CalledAtParameter $cutoff,
         int $batchSize,
     ): array {
         /** @var list<array{hitId: mixed, pageCallId: mixed}> $rows */
@@ -198,7 +198,7 @@ final readonly class HitRetentionPurger implements HitRetentionPurgerInterface
             ->innerJoin('hit.pageCall', 'pageCall')
             ->where('hit.calledAt < :cutoff')
             ->orderBy(sprintf('hit.%s', $hitIdentifier), \SortDirection::Ascending)
-            ->setParameter('cutoff', $cutoff)
+            ->setParameter('cutoff', $cutoff->value, $cutoff->type)
             ->setMaxResults($batchSize)
             ->getQuery()
             ->getArrayResult();

@@ -11,6 +11,7 @@ use Zhortein\SeoTrackingBundle\Entity\PageCallHitInterface;
 use Zhortein\SeoTrackingBundle\Journey\DTO\JourneyHitObservation;
 use Zhortein\SeoTrackingBundle\Journey\DTO\JourneyNode;
 use Zhortein\SeoTrackingBundle\Journey\Filter\JourneyFilter;
+use Zhortein\SeoTrackingBundle\Tracking\Entity\CalledAtParameter;
 
 final readonly class DoctrineJourneyDataSource implements JourneyDataSourceInterface
 {
@@ -60,19 +61,18 @@ final readonly class DoctrineJourneyDataSource implements JourneyDataSourceInter
             ->orderBy('hit.calledAt', \SortDirection::Ascending)
             ->addOrderBy($identifier, \SortDirection::Ascending);
 
-        // Hits are stored without a timezone, at the time of the default one.
-        $storageTimezone = new \DateTimeZone(date_default_timezone_get());
-
         if (null !== $filter->from) {
+            $from = CalledAtParameter::fromInstant($filter->from, $metadata);
             $queryBuilder
                 ->andWhere('hit.calledAt >= :journeyFrom')
-                ->setParameter('journeyFrom', $filter->from->setTimezone($storageTimezone));
+                ->setParameter('journeyFrom', $from->value, $from->type);
         }
 
         if (null !== $filter->to) {
+            $to = CalledAtParameter::fromInstant($filter->to, $metadata);
             $queryBuilder
                 ->andWhere('hit.calledAt <= :journeyTo')
-                ->setParameter('journeyTo', $filter->to->setTimezone($storageTimezone));
+                ->setParameter('journeyTo', $to->value, $to->type);
         }
 
         if (null !== $filter->bot) {
