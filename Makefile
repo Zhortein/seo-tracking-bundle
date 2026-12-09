@@ -36,7 +36,7 @@ csfixer: ## Run PHP-CS-Fixer on src/ and tests/
 	$(DOCKER_RUN) vendor/bin/php-cs-fixer fix tests --rules=@Symfony --verbose
 
 phpstan: ## Run PHPStan static analysis
-	$(DOCKER_RUN) vendor/bin/phpstan analyse src -c phpstan.neon
+	$(DOCKER_RUN) vendor/bin/phpstan analyse -c phpstan.neon --memory-limit=1G
 
 test: ## Run PHPUnit
 	$(DOCKER_RUN) vendor/bin/phpunit
