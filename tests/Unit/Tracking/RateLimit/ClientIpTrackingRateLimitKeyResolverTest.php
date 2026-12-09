@@ -11,14 +11,14 @@ use Zhortein\SeoTrackingBundle\Tracking\RateLimit\TrackingEndpoint;
 
 final class ClientIpTrackingRateLimitKeyResolverTest extends TestCase
 {
-    public function testItReturnsAStableHashInsteadOfTheRawClientIp(): void
+    public function testItReturnsAStableHashKeyedByTheSecretInsteadOfTheRawClientIp(): void
     {
         $request = new Request(server: ['REMOTE_ADDR' => '203.0.113.42']);
-        $resolver = new ClientIpTrackingRateLimitKeyResolver();
+        $resolver = new ClientIpTrackingRateLimitKeyResolver('application-secret');
 
         $key = $resolver->resolve($request, TrackingEndpoint::CREATION);
 
-        self::assertSame(hash('sha256', '203.0.113.42'), $key);
+        self::assertSame(hash_hmac('sha256', '203.0.113.42', 'application-secret'), $key);
         self::assertStringNotContainsString('203.0.113.42', $key);
         self::assertSame($key, $resolver->resolve($request, TrackingEndpoint::CLOSURE));
     }

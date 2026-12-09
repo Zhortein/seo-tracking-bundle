@@ -34,6 +34,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Kept the next page view unlinked after a revocation during the tracking
   request.
 - Recorded the page view in a browser that refuses session storage.
+- Keyed the rate-limit hash of the client address with `kernel.secret`, so
+  that trying every address no longer reverses it. Buckets start afresh once.
 - Removed `days: null` from the configuration example, which Symfony refuses.
 
 ### Migration
