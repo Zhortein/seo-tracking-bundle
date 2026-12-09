@@ -15,6 +15,7 @@ presentation.
   back-forward cache navigation, counting a tab shown again only once;
 - canonical URL and UTM grouping with portable behavior on supported
   databases;
+- the host of the other site a visit comes from, never its path or query;
 - IPv4 and IPv6 anonymization with configurable prefixes;
 - optional consent gates, endpoint rate limiting and invalid-request
   reporting;
@@ -28,7 +29,7 @@ presentation.
 
 The bundle deliberately does not claim unique visitors, devices or stable
 sessions. It creates no tracking cookie or persistent visitor identifier.
-Collected URLs, User-Agent values, anonymized network data and
+Collected URLs, referring hosts, User-Agent values, anonymized network data and
 application-defined dimensions can still require a legal basis, access
 controls, retention rules and privacy information in the host application.
 

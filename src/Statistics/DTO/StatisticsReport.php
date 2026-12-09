@@ -18,6 +18,7 @@ final readonly class StatisticsReport
      * @param list<RankedValue>      $languages
      * @param list<TrendPoint>       $trend
      * @param list<DimensionRanking> $dimensions
+     * @param list<RankedValue>      $referrers
      */
     public function __construct(
         public StatisticsFilter $filter,
@@ -31,6 +32,7 @@ final readonly class StatisticsReport
         public array $languages,
         public array $trend,
         public array $dimensions = [],
+        public array $referrers = [],
     ) {
     }
 }

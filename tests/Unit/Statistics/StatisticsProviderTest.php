@@ -28,6 +28,7 @@ final class StatisticsProviderTest extends TestCase
                 'article',
                 'en',
                 ['tenant' => 'acme', 'tier' => 1, 'enabled' => true],
+                'search.example',
             ),
             new HitObservation(
                 new \DateTimeImmutable('2026-07-01 23:30:00 UTC'),
@@ -56,6 +57,7 @@ final class StatisticsProviderTest extends TestCase
                 'home',
                 'fr',
                 ['tenant' => 'beta', 'tier' => 1],
+                'search.example',
             ),
             new HitObservation(
                 null,
@@ -98,6 +100,8 @@ final class StatisticsProviderTest extends TestCase
         self::assertSame(['/a', '/b'], array_column($report->topPages, 'label'));
         self::assertSame([2, 2], array_column($report->topPages, 'count'));
         self::assertSame(['google', 'newsletter'], array_column($report->sources, 'label'));
+        self::assertSame(['search.example'], array_column($report->referrers, 'label'));
+        self::assertSame([2], array_column($report->referrers, 'count'));
         self::assertCount(2, $report->trend);
         self::assertSame('2026-07-02', $report->trend[0]->date->format('Y-m-d'));
         self::assertSame(2, $report->trend[0]->hits);

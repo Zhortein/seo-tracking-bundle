@@ -144,6 +144,23 @@ final class PageCallControllerTest extends TestCase
         self::assertSame(0, $this->entityManager->getRepository(PageCallHit::class)->count([]));
     }
 
+    public function testTheHitKeepsTheSiteTheVisitorCameFromNotTheTrackedPage(): void
+    {
+        $fromSearch = new Request(
+            server: ['HTTP_REFERER' => 'https://example.test/article'],
+            content: '{"url":"https://example.test/article","referrer":"www.search.example"}',
+        );
+        $direct = new Request(
+            server: ['HTTP_REFERER' => 'https://example.test/article'],
+            content: '{"url":"https://example.test/article"}',
+        );
+        $this->controller->track($fromSearch, $this->entityManager, $this->dispatcher);
+        $this->controller->track($direct, $this->entityManager, $this->dispatcher);
+
+        $hits = $this->entityManager->getRepository(PageCallHit::class)->findBy([], ['id' => 'ASC']);
+        self::assertSame(['search.example', null], array_map(static fn (PageCallHit $hit): ?string => $hit->getReferrer(), $hits));
+    }
+
     public function testHitClosureIsIdempotent(): void
     {
         $tracked = $this->track(['url' => 'https://example.test/article']);

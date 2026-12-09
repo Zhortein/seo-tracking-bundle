@@ -11,10 +11,12 @@ use Zhortein\SeoTrackingBundle\Entity\PageCallHitInterface;
 use Zhortein\SeoTrackingBundle\Statistics\DTO\HitObservation;
 use Zhortein\SeoTrackingBundle\Statistics\Filter\StatisticsFilter;
 use Zhortein\SeoTrackingBundle\Tracking\Dimension\TrackingDimensionNormalizer;
+use Zhortein\SeoTrackingBundle\Tracking\Referrer\TrackingReferrerNormalizer;
 
 final readonly class DoctrineStatisticsDataSource implements StatisticsDataSourceInterface
 {
     private TrackingDimensionNormalizer $dimensionNormalizer;
+    private TrackingReferrerNormalizer $referrerNormalizer;
 
     /**
      * @param class-string<PageCallHitInterface> $pageCallHitClass
@@ -23,8 +25,10 @@ final readonly class DoctrineStatisticsDataSource implements StatisticsDataSourc
         private ManagerRegistry $registry,
         private string $pageCallHitClass,
         ?TrackingDimensionNormalizer $dimensionNormalizer = null,
+        ?TrackingReferrerNormalizer $referrerNormalizer = null,
     ) {
         $this->dimensionNormalizer = $dimensionNormalizer ?? new TrackingDimensionNormalizer();
+        $this->referrerNormalizer = $referrerNormalizer ?? new TrackingReferrerNormalizer();
     }
 
     public function observations(StatisticsFilter $filter): iterable
@@ -52,8 +56,13 @@ final readonly class DoctrineStatisticsDataSource implements StatisticsDataSourc
             ->innerJoin('hit.pageCall', 'pageCall')
             ->orderBy('hit.calledAt', \SortDirection::Ascending);
 
-        if ($manager->getClassMetadata($this->pageCallHitClass)->hasField('dimensions')) {
+        $metadata = $manager->getClassMetadata($this->pageCallHitClass);
+        if ($metadata->hasField('dimensions')) {
             $queryBuilder->addSelect('hit.dimensions AS dimensions');
+        }
+
+        if ($metadata->hasField('referrer')) {
+            $queryBuilder->addSelect('hit.referrer AS referrer');
         }
 
         // Hits are stored without a timezone, at the time of the default one.
@@ -106,6 +115,7 @@ final readonly class DoctrineStatisticsDataSource implements StatisticsDataSourc
                 $this->string($row['pageType'] ?? null),
                 $this->string($row['language'] ?? null),
                 $dimensions,
+                $this->referrerNormalizer->normalize($this->string($row['referrer'] ?? null)),
             );
         }
     }

@@ -107,7 +107,7 @@ class PageCallController extends AbstractController
             $hit,
             $pageCall,
             $payload,
-            $this->truncate($request->headers->get('referer'), 2048),
+            $payload->referrer,
             $this->truncate($userAgent, 512),
             $this->ipAnonymizer->anonymize($request->getClientIp()),
             $bot,

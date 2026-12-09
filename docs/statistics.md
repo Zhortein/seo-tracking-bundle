@@ -19,6 +19,7 @@ The first API exposes only values supported by collected data:
 - average and median duration, calculated only from closed hits with a non-negative duration;
 - top pages;
 - UTM sources, campaigns and media;
+- the other sites visits come from, by host (see [where a visit comes from](data-model.md#where-a-visit-comes-from));
 - route, page type and language breakdowns;
 - typed rankings for every custom hit dimension;
 - daily evolution in the requested timezone.
@@ -173,7 +174,7 @@ services:
         alias: App\Analytics\StatisticsDataSource
 ```
 
-Return `HitObservation` objects after applying the supplied `StatisticsFilter`, including all exact dimension matches. Populate the observation's optional `dimensions` argument to expose dimension rankings. The standard provider, DTOs and Twig theme remain reusable.
+Return `HitObservation` objects after applying the supplied `StatisticsFilter`, including all exact dimension matches. Compare its `from` and `to` instants with stored times in the timezone they were written in. Populate the observation's optional `dimensions` argument to expose dimension rankings, and its optional `referrer` argument, passed through `TrackingReferrerNormalizer`, to expose the referring sites. The standard provider, DTOs and Twig theme remain reusable.
 
 The default implementation streams Doctrine scalar rows and aggregates them in PHP for database portability. For very large datasets, replace the data source with database-specific pre-aggregation while retaining the public report API.
 

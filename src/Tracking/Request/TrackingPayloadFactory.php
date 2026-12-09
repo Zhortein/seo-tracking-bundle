@@ -6,6 +6,7 @@ namespace Zhortein\SeoTrackingBundle\Tracking\Request;
 
 use Symfony\Component\HttpFoundation\Request;
 use Zhortein\SeoTrackingBundle\Tracking\Dimension\TrackingDimensionNormalizer;
+use Zhortein\SeoTrackingBundle\Tracking\Referrer\TrackingReferrerNormalizer;
 
 final readonly class TrackingPayloadFactory
 {
@@ -16,6 +17,7 @@ final readonly class TrackingPayloadFactory
 
     public function __construct(
         private ?TrackingDimensionNormalizer $dimensionNormalizer = null,
+        private ?TrackingReferrerNormalizer $referrerNormalizer = null,
     ) {
     }
 
@@ -59,6 +61,7 @@ final readonly class TrackingPayloadFactory
             $this->shortenedString($data, 'title', 255),
             $this->optionalString($data, 'type', 255),
             ($this->dimensionNormalizer ?? new TrackingDimensionNormalizer())->normalize($data['dimensions'] ?? null),
+            ($this->referrerNormalizer ?? new TrackingReferrerNormalizer())->normalize($this->optionalText($data, 'referrer'), $url),
         );
     }
 

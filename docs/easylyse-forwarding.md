@@ -40,7 +40,7 @@ The page-call event can include:
 - first and last call timestamps;
 - parent-hit identifier and delay;
 - page title and type;
-- referrer and stored User-Agent;
+- referring host and stored User-Agent;
 - anonymized IP;
 - language and screen dimensions;
 - bot booleans and hit timestamps.

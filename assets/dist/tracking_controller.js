@@ -6,6 +6,9 @@ const HIT_STORAGE_KEY = 'page-call-hit-id';
 const DEFAULT_CONSENT_GRANT_EVENT = 'seo-tracking:consent-granted';
 const DEFAULT_CONSENT_REVOKE_EVENT = 'seo-tracking:consent-revoked';
 
+// A document keeps the referrer of its arrival through Turbo visits and back-forward cache restorations.
+let arrivalReported = false;
+
 export default class extends Controller {
     static values = {
         type: { type: String, default: 'generic' },
@@ -134,6 +137,7 @@ export default class extends Controller {
             title: document.title || null,
             type: this.typeValue || 'generic',
             dimensions: this.dimensionsValue ?? {},
+            referrer: this.arrivalReferrer(),
         };
 
         this.trackPromise = fetch(this.trackingUrlValue || DEFAULT_TRACKING_URL, {
@@ -189,6 +193,30 @@ export default class extends Controller {
         }
 
         return document.querySelector('link[rel="canonical"]')?.href || null;
+    }
+
+    // Only the host of another site, and only for the page view that brought the visitor to this document.
+    arrivalReferrer() {
+        if (arrivalReported) {
+            return null;
+        }
+
+        arrivalReported = true;
+        const navigation = globalThis.performance?.getEntriesByType?.('navigation')?.[0];
+        const arrivedHere = !navigation || navigation.name === window.location.href;
+        if (['reload', 'back_forward'].includes(navigation?.type) || !arrivedHere || !document.referrer) {
+            return null;
+        }
+
+        try {
+            const referrer = new URL(document.referrer);
+            const host = (url) => url.hostname.replace(/^www\./, '');
+            const sameSite = host(referrer) === host(new URL(window.location.href));
+
+            return ['http:', 'https:'].includes(referrer.protocol) && !sameSite ? host(referrer) : null;
+        } catch {
+            return null;
+        }
     }
 
     clearStoredParentHit() {

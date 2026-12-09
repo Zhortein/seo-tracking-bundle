@@ -54,6 +54,7 @@ final class StatisticsRenderingTest extends TestCase
                 ->setExitedAt($calledAt->modify('+8 seconds'))
                 ->setPageType('article')
                 ->setDimensions(['tenant' => 'acme'])
+                ->setReferrer('search.example')
                 ->setBot(false);
             $entityManager->persist($pageCall);
             $entityManager->persist($hit);
@@ -71,6 +72,7 @@ final class StatisticsRenderingTest extends TestCase
             self::assertStringContainsString('Daily page-call evolution data', $html);
             self::assertStringContainsString('Dimension: tenant', $html);
             self::assertStringContainsString('acme', $html);
+            self::assertMatchesRegularExpression('/Referring sites.*search\.example/s', $html);
             self::assertStringNotContainsStringIgnoringCase('unique visitor', $html);
 
             $translator->setLocale('fr');

@@ -84,6 +84,28 @@ final class TrackingPayloadFactoryTest extends TestCase
         yield 'no subtag fits' => ['abcdefghijkl', null];
     }
 
+    #[DataProvider('referrers')]
+    public function testOnlyTheHostOfAnotherSiteIsKeptAsReferrer(string $referrer, ?string $expected): void
+    {
+        $payload = (new TrackingPayloadFactory())->fromRequest(new Request(content: json_encode([
+            'url' => 'https://www.example.test/current',
+            'referrer' => $referrer,
+        ], JSON_THROW_ON_ERROR)));
+
+        self::assertSame($expected, $payload->referrer);
+    }
+
+    /**
+     * @return iterable<string, array{string, ?string}>
+     */
+    public static function referrers(): iterable
+    {
+        yield 'another site' => ['www.Search.example', 'search.example'];
+        yield 'the site itself' => ['example.test', null];
+        yield 'the site itself written with its final dot' => ['example.test.', null];
+        yield 'an address with a path' => ['https://search.example/?q=secret', null];
+    }
+
     #[DataProvider('invalidPayloads')]
     public function testItRejectsMalformedOrInvalidPayloads(string $content): void
     {

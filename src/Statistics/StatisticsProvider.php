@@ -71,6 +71,7 @@ final readonly class StatisticsProvider implements StatisticsProviderInterface
         $languages = [];
         $trend = [];
         $dimensions = [];
+        $referrers = [];
 
         foreach ($this->dataSource->observations($filter) as $observation) {
             ++$pageCalls;
@@ -96,6 +97,7 @@ final readonly class StatisticsProvider implements StatisticsProviderInterface
             $this->increment($languages, $observation->language);
             $this->incrementTrend($trend, $observation, $filter->timezone);
             $this->incrementDimensions($dimensions, $observation->dimensions);
+            $this->increment($referrers, $observation->referrer);
         }
 
         sort($durations, SORT_NUMERIC);
@@ -123,6 +125,7 @@ final readonly class StatisticsProvider implements StatisticsProviderInterface
             $this->rank($languages, $limit),
             $this->trend($trend, $filter->timezone),
             $this->dimensionRankings($dimensions, $limit),
+            $this->rank($referrers, $limit),
         );
     }
 

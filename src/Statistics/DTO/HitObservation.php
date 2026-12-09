@@ -22,6 +22,7 @@ final readonly class HitObservation
         public ?string $pageType,
         public ?string $language,
         public array $dimensions = [],
+        public ?string $referrer = null,
     ) {
     }
 }

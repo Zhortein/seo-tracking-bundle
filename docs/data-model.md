@@ -40,7 +40,7 @@ ad-hoc SQL update.
 |---|---|
 | `pageCall` | Owning aggregate. |
 | `url` | URL observed in the browser, including a non-canonical variant. |
-| `referrer` | Referrer truncated to 2048 characters. |
+| `referrer` | Host of the other site the visitor came from, lowercase and without `www.`, never a path or a query. See [where a visit comes from](#where-a-visit-comes-from). |
 | `userAgent` | Raw User-Agent truncated to 512 characters. |
 | `anonymizedIp` | Masked IPv4 or IPv6 address. |
 | `calledAt`, `exitedAt` | Entry and optional exit instants, stored without a timezone at the time of PHP's default one. |
@@ -56,6 +56,27 @@ ad-hoc SQL update.
 The bundle does not create a visitor, device or session entity. `parentHit`
 links only a best-effort sequence in the current browser session storage and
 can be cut by consent, retention, browser behavior or failed requests.
+
+## Where a visit comes from
+
+For the page view that brings the visitor to a document, the controller sends
+the host of `document.referrer` when it is another site, and the endpoint
+checks it again:
+
+| Arrival | `referrer` |
+|---|---|
+| Link from `https://www.search.example/results?q=…` | `search.example` |
+| Typed address, bookmark, application or `no-referrer` policy | `null` |
+| Link from another page of the same site | `null` |
+| Turbo visit, back-forward cache restoration or reload | `null` |
+
+Statistics rank these hosts in `StatisticsReport::$referrers`. Hits recorded
+before 2.1 hold the tracked page instead, which reports ignore. To clear them
+from the default table:
+
+```sql
+UPDATE seo_page_call_hit SET referrer = NULL WHERE referrer LIKE '%/%';
+```
 
 ## Browser lifecycle
 

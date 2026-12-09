@@ -8,8 +8,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Recorded the host of the other site a visit comes from, ranked in
+  `StatisticsReport::$referrers` and both themes.
+
 ### Fixed
 
+- Stored where the visitor came from in `referrer`, which held the tracked
+  page itself.
 - Ranked numeric labels such as `utm_campaign=2026`, which made the whole
   report fail.
 - Compared period bounds as instants whatever PHP's default timezone.
@@ -22,6 +29,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Kept the next page view unlinked after a revocation during the tracking
   request.
 - Recorded the page view in a browser that refuses session storage.
+
+### Migration
+
+- No Doctrine migration is required. Earlier hits keep the tracked page in
+  `referrer`, which reports ignore and
+  [`docs/data-model.md`](docs/data-model.md#where-a-visit-comes-from) shows
+  how to clear. Cached reports are computed again under a new key.
 
 ---
 

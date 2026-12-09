@@ -27,6 +27,7 @@ final readonly class TrackingPayload
         public ?string $title,
         public ?string $type,
         public ?array $dimensions = null,
+        public ?string $referrer = null,
     ) {
     }
 

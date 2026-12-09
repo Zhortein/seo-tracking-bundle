@@ -55,6 +55,7 @@ final class StatisticsProviderTest extends TestCase
                 'article',
                 12,
                 ['tenant' => 'acme', 'plan' => 'pro', 'version' => 1],
+                'search.example',
             );
             $this->persistHit(
                 $entityManager,
@@ -64,6 +65,8 @@ final class StatisticsProviderTest extends TestCase
                 'article',
                 18,
                 ['tenant' => 'acme', 'plan' => 'free', 'version' => '1'],
+                // An address rather than a host, such as the tracked page stored by earlier versions.
+                'https://example.test/human-article-other-tenant',
             );
             $this->persistHit(
                 $entityManager,
@@ -92,6 +95,7 @@ final class StatisticsProviderTest extends TestCase
             self::assertSame(['plan', 'tenant', 'version'], array_column($report->dimensions, 'name'));
             self::assertSame('pro', $report->dimensions[0]->values[0]->value);
             self::assertSame('integer', $report->dimensions[2]->values[0]->type);
+            self::assertSame(['search.example'], array_column($provider->report()->referrers, 'label'));
 
             $page = $browser->page(
                 new StatisticsFilter(
@@ -176,6 +180,7 @@ final class StatisticsProviderTest extends TestCase
         string $pageType,
         int $duration,
         array $dimensions,
+        ?string $referrer = null,
     ): void {
         $pageCall = (new PageCall())
             ->setUrl('https://example.test/'.$slug)
@@ -191,6 +196,7 @@ final class StatisticsProviderTest extends TestCase
             ->setPageType($pageType)
             ->setLanguage('en')
             ->setDimensions($dimensions)
+            ->setReferrer($referrer)
             ->setBot($bot);
 
         $entityManager->persist($pageCall);
