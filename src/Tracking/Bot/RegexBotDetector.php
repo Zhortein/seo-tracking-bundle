@@ -8,7 +8,7 @@ use Jaybizzle\CrawlerDetect\CrawlerDetect;
 use Symfony\Component\HttpFoundation\RequestStack;
 
 /**
- * Names the families it knows, and leaves other crawlers to jaybizzle/crawler-detect, whose exclusions keep phones such as CUBOT human.
+ * Names the robot families it knows and leaves other crawlers to jaybizzle/crawler-detect.
  */
 final readonly class RegexBotDetector implements BotClassifierInterface, BotDetectorInterface
 {

@@ -75,9 +75,12 @@ final readonly class TrackingPayloadFactory
             return $language;
         }
 
-        // Shortened from its end as RFC 4647 lookup does, never ending on a single-character subtag.
+        // Shortened from its end as RFC 4647 lookup does, which never leaves a single-character subtag last.
         $subtags = explode('-', $language);
-        while ([] !== $subtags && (mb_strlen(implode('-', $subtags)) > 10 || 1 === mb_strlen((string) array_last($subtags)))) {
+        while (mb_strlen(implode('-', $subtags)) > 10) {
+            array_pop($subtags);
+        }
+        while (1 === mb_strlen((string) array_last($subtags))) {
             array_pop($subtags);
         }
 

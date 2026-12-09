@@ -86,6 +86,18 @@ final class RegexBotDetectorTest extends TestCase
         self::assertSame($expectedIdentifier, $classification->identifier);
     }
 
+    public function testTheClientHintsOfABrowserKeepItHuman(): void
+    {
+        $browser = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36 Edg/140.0.0.0';
+        $requestStack = new RequestStack();
+        $requestStack->push(new Request(server: [
+            'HTTP_USER_AGENT' => $browser,
+            'HTTP_SEC_CH_UA' => '"Microsoft Edge";v="140", "Chromium";v="140", "Not=A?Brand";v="24"',
+        ]));
+
+        self::assertFalse((new RegexBotDetector($requestStack))->isBot($browser));
+    }
+
     public function testACrawlerNamedInAnotherHeaderOfTheRequestIsFound(): void
     {
         $browser = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36';
