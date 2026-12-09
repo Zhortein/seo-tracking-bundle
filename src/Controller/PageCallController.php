@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace Zhortein\SeoTrackingBundle\Controller;
 
 use Doctrine\DBAL\Exception\DriverException;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\Persistence\ManagerRegistry;
+use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -52,6 +55,8 @@ class PageCallController extends AbstractController
         private readonly TrackingRateLimiterInterface $rateLimiter,
         private readonly InvalidTrackingEventFactory $invalidEventFactory,
         private readonly InvalidTrackingEventReporterInterface $invalidEventReporter,
+        private readonly ?ManagerRegistry $managerRegistry = null,
+        private readonly ?LoggerInterface $logger = null,
     ) {
     }
 
@@ -88,45 +93,15 @@ class PageCallController extends AbstractController
         }
 
         $calledAt = new \DateTimeImmutable();
-        $userAgent = $request->headers->get('User-Agent');
-        $botClassification = $this->botClassifier->classify($userAgent);
+        $botClassification = $this->botClassifier->classify($request->headers->get('User-Agent'));
         $bot = $botClassification->bot;
         $groupingKey = $this->groupingKeyGenerator->generate($payload->groupingUrl(), $payload->utm(), $bot);
 
-        $pageCall = $this->findPageCall($em, $payload, $groupingKey, $bot);
-        if (null === $pageCall) {
-            $pageCall = $this->pageCallFactory->create();
-            $this->entityAccessor->initializePageCall($pageCall, $payload, $groupingKey, $bot, $calledAt);
-            $em->persist($pageCall);
-        }
-
-        $this->entityAccessor->registerCall($pageCall, $calledAt);
-
-        $hit = $this->pageCallHitFactory->create();
-        $this->entityAccessor->initializeHit(
-            $hit,
-            $pageCall,
-            $payload,
-            $payload->referrer,
-            $this->truncate($userAgent, 512),
-            $this->ipAnonymizer->anonymize($request->getClientIp()),
-            $bot,
-            $calledAt,
-        );
-
-        if (null !== $payload->parentHitId) {
-            $parentHit = $this->findHit($em, $payload->parentHitId);
-            if (null !== $parentHit) {
-                $this->entityAccessor->setParentHit($hit, $parentHit);
-            }
-        }
-
-        $this->entityAccessor->updateDuration($hit);
-        $em->persist($hit);
-
         try {
-            $em->flush();
-        } catch (\Throwable) {
+            [$pageCall, $hit] = $this->storeHit($em, $request, $payload, $groupingKey, $bot, $calledAt);
+        } catch (\Throwable $exception) {
+            $this->logger?->error('SEO tracking could not store a hit.', ['exception' => $exception]);
+
             return new JsonResponse(['error' => 'Database error'], JsonResponse::HTTP_INTERNAL_SERVER_ERROR);
         }
 
@@ -183,6 +158,74 @@ class PageCallController extends AbstractController
         $dispatcher->dispatch(new PageCallExitEvent($this->entityAccessor->getPageCall($hit), $hit));
 
         return new JsonResponse(['status' => 'ok']);
+    }
+
+    /**
+     * @return array{PageCallInterface, PageCallHitInterface}
+     */
+    private function storeHit(EntityManagerInterface $em, Request $request, TrackingPayload $payload, string $groupingKey, bool $bot, \DateTimeImmutable $calledAt): array
+    {
+        try {
+            return $this->writeHit($em, $request, $payload, $groupingKey, $bot, $calledAt);
+        } catch (UniqueConstraintViolationException $exception) {
+            // Another request created the same page call meanwhile: the hit joins it.
+            return $this->writeHit($this->reopenedManager($em) ?? throw $exception, $request, $payload, $groupingKey, $bot, $calledAt);
+        }
+    }
+
+    /**
+     * @return array{PageCallInterface, PageCallHitInterface}
+     */
+    private function writeHit(EntityManagerInterface $em, Request $request, TrackingPayload $payload, string $groupingKey, bool $bot, \DateTimeImmutable $calledAt): array
+    {
+        $pageCall = $this->findPageCall($em, $payload, $groupingKey, $bot);
+        if (null === $pageCall) {
+            $pageCall = $this->pageCallFactory->create();
+            $this->entityAccessor->initializePageCall($pageCall, $payload, $groupingKey, $bot, $calledAt);
+            $em->persist($pageCall);
+        }
+
+        $this->entityAccessor->registerCall($pageCall, $calledAt);
+
+        $hit = $this->pageCallHitFactory->create();
+        $this->entityAccessor->initializeHit(
+            $hit,
+            $pageCall,
+            $payload,
+            $payload->referrer,
+            $this->truncate($request->headers->get('User-Agent'), 512),
+            $this->ipAnonymizer->anonymize($request->getClientIp()),
+            $bot,
+            $calledAt,
+        );
+
+        if (null !== $payload->parentHitId) {
+            $parentHit = $this->findHit($em, $payload->parentHitId);
+            if (null !== $parentHit) {
+                $this->entityAccessor->setParentHit($hit, $parentHit);
+            }
+        }
+
+        $this->entityAccessor->updateDuration($hit);
+        $em->persist($hit);
+        $em->flush();
+
+        return [$pageCall, $hit];
+    }
+
+    /**
+     * Gives the manager again after a failed flush closed it, or null when no registry knows it.
+     */
+    private function reopenedManager(EntityManagerInterface $closed): ?EntityManagerInterface
+    {
+        if (null === $this->managerRegistry) {
+            return null;
+        }
+
+        $name = array_search($closed, $this->managerRegistry->getManagers(), true);
+        $manager = is_string($name) ? $this->managerRegistry->resetManager($name) : null;
+
+        return $manager instanceof EntityManagerInterface ? $manager : null;
     }
 
     private function findPageCall(

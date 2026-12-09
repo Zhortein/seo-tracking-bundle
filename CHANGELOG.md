@@ -28,6 +28,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   whole.
 - Treated a hit identifier the database refuses as unknown instead of failing
   with an error 500.
+- Recorded both first visits of a page made at the same time, the second of
+  which failed with an error 500, and logged a hit that cannot be stored.
 - Kept the next page view unlinked after a revocation during the tracking
   request.
 - Recorded the page view in a browser that refuses session storage.
