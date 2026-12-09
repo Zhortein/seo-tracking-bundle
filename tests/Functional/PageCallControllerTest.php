@@ -127,7 +127,12 @@ final class PageCallControllerTest extends TestCase
             ++$exits;
         });
 
-        $request = new Request(content: json_encode(['hitId' => $trackedData['hitId']], JSON_THROW_ON_ERROR));
+        foreach ([null, 'forged'] as $token) {
+            $forged = new Request(content: json_encode(['hitId' => $trackedData['hitId'], 'exitToken' => $token], JSON_THROW_ON_ERROR));
+            self::assertSame(404, $this->controller->exit($forged, $this->entityManager, $dispatcher)->getStatusCode());
+        }
+
+        $request = new Request(content: json_encode($trackedData, JSON_THROW_ON_ERROR));
         $first = $this->controller->exit($request, $this->entityManager, $dispatcher);
         $second = $this->controller->exit($request, $this->entityManager, $dispatcher);
 

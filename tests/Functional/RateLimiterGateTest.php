@@ -68,7 +68,7 @@ final class RateLimiterGateTest extends TestCase
 
             $trackedData = json_decode((string) $secondIp->getContent(), true, 512, JSON_THROW_ON_ERROR);
             self::assertIsArray($trackedData);
-            $exitRequest = $this->request(['hitId' => $trackedData['hitId']], '198.51.100.11');
+            $exitRequest = $this->request(['hitId' => $trackedData['hitId'], 'exitToken' => $trackedData['exitToken']], '198.51.100.11');
             $closed = $controller->exit($exitRequest, $entityManager, $dispatcher);
             $closedAgain = $controller->exit($exitRequest, $entityManager, $dispatcher);
             $closureRejected = $controller->exit($exitRequest, $entityManager, $dispatcher);

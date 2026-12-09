@@ -24,6 +24,7 @@ export default class extends Controller {
     };
 
     activeHitId = null;
+    activeExitToken = null;
     closeRequested = false;
     connected = false;
     lastTrackedUrl = null;
@@ -162,6 +163,7 @@ export default class extends Controller {
                 }
 
                 this.activeHitId = String(data.hitId);
+                this.activeExitToken = data.exitToken ?? null;
                 this.lastTrackedUrl = url;
                 // A revocation during the request keeps the next flow unlinked, even after a new grant.
                 if (revocations === this.revocations) {
@@ -250,7 +252,7 @@ export default class extends Controller {
         }
 
         this.closedHitIds.add(hitId);
-        const body = JSON.stringify({ hitId });
+        const body = JSON.stringify({ hitId, exitToken: this.activeExitToken });
         let beaconSent = false;
 
         if ('function' === typeof navigator.sendBeacon && 'function' === typeof Blob) {

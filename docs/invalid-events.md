@@ -11,7 +11,7 @@ Rejected tracking requests are not hits and must not be mixed into SEO statistic
 | `invalid_payload` | The object is missing required fields or contains invalid values. |
 | `consent_denied` | The application consent checker rejected hit creation. |
 | `rate_limited` | The configured creation or closure limiter rejected the request. |
-| `unknown_hit` | A syntactically valid closure references no known hit. |
+| `unknown_hit` | A syntactically valid closure references no known hit, or not with its exit token. |
 
 Successful tracking and idempotent closure do not call the reporter. Database failures are operational failures, not invalid client events, and are not sent to this contract.
 

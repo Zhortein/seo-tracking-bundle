@@ -16,6 +16,7 @@ use Zhortein\SeoTrackingBundle\Entity\PageCall;
 use Zhortein\SeoTrackingBundle\Entity\PageCallHit;
 use Zhortein\SeoTrackingBundle\Tests\Fixtures\CollectingInvalidTrackingEventReporter;
 use Zhortein\SeoTrackingBundle\Tests\Fixtures\ConsentDeniedTestKernel;
+use Zhortein\SeoTrackingBundle\Tracking\Closure\HitClosureToken;
 use Zhortein\SeoTrackingBundle\Tracking\InvalidEvent\InvalidTrackingEventReason;
 use Zhortein\SeoTrackingBundle\Tracking\RateLimit\TrackingEndpoint;
 
@@ -77,8 +78,10 @@ final class ConsentGateTest extends TestCase
             $entityManager->flush();
             self::assertNotNull($hit->getId());
 
+            $closureToken = $container->get(HitClosureToken::class);
+            self::assertInstanceOf(HitClosureToken::class, $closureToken);
             $closed = $controller->exit(
-                new Request(content: json_encode(['hitId' => $hit->getId()], JSON_THROW_ON_ERROR)),
+                new Request(content: json_encode(['hitId' => $hit->getId(), 'exitToken' => $closureToken->sign($hit->getId())], JSON_THROW_ON_ERROR)),
                 $entityManager,
                 $dispatcher,
             );

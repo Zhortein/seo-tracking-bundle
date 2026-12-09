@@ -18,6 +18,7 @@ use Zhortein\SeoTrackingBundle\Entity\PageCallInterface;
 use Zhortein\SeoTrackingBundle\Event\PageCallExitEvent;
 use Zhortein\SeoTrackingBundle\Event\PageCallTrackedEvent;
 use Zhortein\SeoTrackingBundle\Tracking\Bot\BotClassifierInterface;
+use Zhortein\SeoTrackingBundle\Tracking\Closure\HitClosureToken;
 use Zhortein\SeoTrackingBundle\Tracking\Consent\TrackingConsentCheckerInterface;
 use Zhortein\SeoTrackingBundle\Tracking\Entity\TrackingEntityAccessor;
 use Zhortein\SeoTrackingBundle\Tracking\Factory\PageCallFactoryInterface;
@@ -56,6 +57,7 @@ class PageCallController extends AbstractController
         private readonly InvalidTrackingEventReporterInterface $invalidEventReporter,
         private readonly ?ManagerRegistry $managerRegistry = null,
         private readonly ?LoggerInterface $logger = null,
+        private readonly ?HitClosureToken $closureToken = null,
     ) {
     }
 
@@ -105,7 +107,9 @@ class PageCallController extends AbstractController
 
         $dispatcher->dispatch(new PageCallTrackedEvent($pageCall, $hit, $botClassification));
 
-        return new JsonResponse(['hitId' => $this->entityAccessor->getHitId($hit)]);
+        $hitId = $this->entityAccessor->getHitId($hit);
+
+        return new JsonResponse(['hitId' => $hitId, 'exitToken' => null === $hitId ? null : $this->closureToken?->sign($hitId)]);
     }
 
     public function exit(Request $request, EntityManagerInterface $em, EventDispatcherInterface $dispatcher): JsonResponse
@@ -138,7 +142,8 @@ class PageCallController extends AbstractController
             return new JsonResponse(['error' => 'Missing or invalid hitId'], JsonResponse::HTTP_BAD_REQUEST);
         }
 
-        $hit = $this->findHit($em, $data['hitId']);
+        $signed = null === $this->closureToken || $this->closureToken->verify($data['hitId'], $data['exitToken'] ?? null);
+        $hit = $signed ? $this->findHit($em, $data['hitId']) : null;
         if (null === $hit) {
             $this->reportInvalidEvent($request, TrackingEndpoint::CLOSURE, InvalidTrackingEventReason::UNKNOWN_HIT);
 

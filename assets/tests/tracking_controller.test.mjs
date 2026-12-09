@@ -92,21 +92,19 @@ function createHarness({
             return Promise.resolve({ ok: true, status: 200, json: async () => ({ status: 'ok' }) });
         }
 
+        const tracked = () => {
+            const hitId = nextHitId++;
+
+            return { hitId, exitToken: `token-${hitId}` };
+        };
+
         if (deferredTrack && 1 === nextHitId) {
             return new Promise((resolve) => {
-                resolveDeferredTrack = () => resolve({
-                    ok: true,
-                    status: 200,
-                    json: async () => ({ hitId: nextHitId++ }),
-                });
+                resolveDeferredTrack = () => resolve({ ok: true, status: 200, json: async () => tracked() });
             });
         }
 
-        return Promise.resolve({
-            ok: true,
-            status: 200,
-            json: async () => ({ hitId: nextHitId++ }),
-        });
+        return Promise.resolve({ ok: true, status: 200, json: async () => tracked() });
     };
 
     const source = readFileSync(controllerPath, 'utf8')
@@ -211,7 +209,7 @@ test('fetch keepalive closes hits when sendBeacon is unavailable', async () => {
     const exitCall = harness.fetchCalls.find((call) => call.options.keepalive);
     assert.ok(exitCall);
     assert.equal(exitCall.url, '/custom/exit');
-    assert.deepEqual(JSON.parse(exitCall.options.body), { hitId: '1' });
+    assert.deepEqual(JSON.parse(exitCall.options.body), { hitId: '1', exitToken: 'token-1' });
 });
 
 test('returning to a hidden tab does not count the page again', async () => {

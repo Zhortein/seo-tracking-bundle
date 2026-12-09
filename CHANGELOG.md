@@ -42,6 +42,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   `[]`.
 - Removed the controller's route attributes, which gave an application
   importing controllers by attribute a second, undocumented pair of routes.
+- Required the exit token returned with each hit to close it, so that a
+  client can no longer close the hits of others by their sequential
+  identifiers.
 - Keyed the rate-limit hash of the client address with `kernel.secret`, so
   that trying every address no longer reverses it. Buckets start afresh once.
 - Removed `days: null` from the configuration example, which Symfony refuses.
@@ -52,6 +55,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   `referrer`, which reports ignore and
   [`docs/data-model.md`](docs/data-model.md#where-a-visit-comes-from) shows
   how to clear. Cached reports are computed again under a new key.
+- Recompile the asset map with the update: a page still running the previous
+  script cannot close its hit, which stays open and out of durations.
 
 ---
 

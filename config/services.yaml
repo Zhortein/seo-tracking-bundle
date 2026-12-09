@@ -76,6 +76,10 @@ services:
     Zhortein\SeoTrackingBundle\Tracking\Consent\TrackingConsentCheckerInterface:
         alias: Zhortein\SeoTrackingBundle\Tracking\Consent\AllowAllTrackingConsentChecker
 
+    Zhortein\SeoTrackingBundle\Tracking\Closure\HitClosureToken:
+        arguments:
+            $secret: '%kernel.secret%'
+
     Zhortein\SeoTrackingBundle\Tracking\RateLimit\ClientIpTrackingRateLimitKeyResolver:
         arguments:
             $secret: '%kernel.secret%'
