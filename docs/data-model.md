@@ -43,7 +43,7 @@ ad-hoc SQL update.
 | `referrer` | Referrer truncated to 2048 characters. |
 | `userAgent` | Raw User-Agent truncated to 512 characters. |
 | `anonymizedIp` | Masked IPv4 or IPv6 address. |
-| `calledAt`, `exitedAt` | Entry and optional exit instants. |
+| `calledAt`, `exitedAt` | Entry and optional exit instants, stored without a timezone at the time of PHP's default one. |
 | `durationSeconds` | Calculated duration when a hit is closed; reports retain only non-negative samples. |
 | `language` | Browser language supplied by JavaScript. |
 | `screenWidth`, `screenHeight` | Browser screen dimensions when available. |

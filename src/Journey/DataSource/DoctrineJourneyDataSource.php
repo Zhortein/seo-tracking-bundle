@@ -60,16 +60,19 @@ final readonly class DoctrineJourneyDataSource implements JourneyDataSourceInter
             ->orderBy('hit.calledAt', \SortDirection::Ascending)
             ->addOrderBy($identifier, \SortDirection::Ascending);
 
+        // Hits are stored without a timezone, at the time of the default one.
+        $storageTimezone = new \DateTimeZone(date_default_timezone_get());
+
         if (null !== $filter->from) {
             $queryBuilder
                 ->andWhere('hit.calledAt >= :journeyFrom')
-                ->setParameter('journeyFrom', $filter->from);
+                ->setParameter('journeyFrom', $filter->from->setTimezone($storageTimezone));
         }
 
         if (null !== $filter->to) {
             $queryBuilder
                 ->andWhere('hit.calledAt <= :journeyTo')
-                ->setParameter('journeyTo', $filter->to);
+                ->setParameter('journeyTo', $filter->to->setTimezone($storageTimezone));
         }
 
         if (null !== $filter->bot) {

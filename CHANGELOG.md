@@ -12,6 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Ranked numeric labels such as `utm_campaign=2026`, which made the whole
   report fail.
+- Compared period bounds as instants whatever PHP's default timezone.
 
 ---
 

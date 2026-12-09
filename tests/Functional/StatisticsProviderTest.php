@@ -9,8 +9,12 @@ use Doctrine\ORM\Tools\SchemaTool;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
+use Zhortein\SeoTrackingBundle\DataLifecycle\Retention\HitRetentionPurgerInterface;
+use Zhortein\SeoTrackingBundle\DataLifecycle\Retention\RetentionPurgeOptions;
 use Zhortein\SeoTrackingBundle\Entity\PageCall;
 use Zhortein\SeoTrackingBundle\Entity\PageCallHit;
+use Zhortein\SeoTrackingBundle\Journey\Filter\JourneyFilter;
+use Zhortein\SeoTrackingBundle\Journey\JourneyProviderInterface;
 use Zhortein\SeoTrackingBundle\Statistics\Export\CsvStatisticsExporterInterface;
 use Zhortein\SeoTrackingBundle\Statistics\Filter\StatisticsFilter;
 use Zhortein\SeoTrackingBundle\Statistics\Pagination\ObservationBrowserInterface;
@@ -117,6 +121,45 @@ final class StatisticsProviderTest extends TestCase
             self::assertStringNotContainsString('human-article-other-tenant', $csv);
             self::assertStringNotContainsString('robot-home', $csv);
             self::assertSame(2, substr_count($csv, "\n"));
+        } finally {
+            $kernel->shutdown();
+        }
+    }
+
+    #[RunInSeparateProcess]
+    public function testPeriodBoundsAreInstantsWhateverTheDefaultTimezone(): void
+    {
+        date_default_timezone_set('Europe/Paris');
+        $kernel = new TestKernel('test', true);
+        $kernel->boot();
+
+        try {
+            $container = $kernel->getContainer()->get('test.service_container');
+            self::assertInstanceOf(ContainerInterface::class, $container);
+            $entityManager = $container->get(EntityManagerInterface::class);
+            $provider = $container->get(StatisticsProviderInterface::class);
+            $journeys = $container->get(JourneyProviderInterface::class);
+            $purger = $container->get(HitRetentionPurgerInterface::class);
+            self::assertInstanceOf(EntityManagerInterface::class, $entityManager);
+            self::assertInstanceOf(StatisticsProviderInterface::class, $provider);
+            self::assertInstanceOf(JourneyProviderInterface::class, $journeys);
+            self::assertInstanceOf(HitRetentionPurgerInterface::class, $purger);
+
+            (new SchemaTool($entityManager))->createSchema([
+                $entityManager->getClassMetadata(PageCall::class),
+                $entityManager->getClassMetadata(PageCallHit::class),
+            ]);
+            // Hits are written at the current time of the default timezone, as the tracking endpoint does.
+            $this->persistHit($entityManager, 'noon', new \DateTimeImmutable('2026-07-10 12:00:00'), false, 'article', 5, []);
+            $entityManager->flush();
+
+            $from = new \DateTimeImmutable('2026-07-10 09:59:00 UTC');
+            $to = new \DateTimeImmutable('2026-07-10 10:01:00 UTC');
+
+            self::assertSame(1, $provider->report(new StatisticsFilter($from, $to))->summary->pageCalls);
+            self::assertSame(1, $journeys->report(new JourneyFilter($from, $to))->summary->observedHits);
+            self::assertSame(0, $purger->purge(new RetentionPurgeOptions($from))->candidateHits);
+            self::assertSame(1, $purger->purge(new RetentionPurgeOptions($to))->candidateHits);
         } finally {
             $kernel->shutdown();
         }

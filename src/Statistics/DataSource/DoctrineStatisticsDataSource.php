@@ -56,16 +56,19 @@ final readonly class DoctrineStatisticsDataSource implements StatisticsDataSourc
             $queryBuilder->addSelect('hit.dimensions AS dimensions');
         }
 
+        // Hits are stored without a timezone, at the time of the default one.
+        $storageTimezone = new \DateTimeZone(date_default_timezone_get());
+
         if (null !== $filter->from) {
             $queryBuilder
                 ->andWhere('hit.calledAt >= :statisticsFrom')
-                ->setParameter('statisticsFrom', $filter->from);
+                ->setParameter('statisticsFrom', $filter->from->setTimezone($storageTimezone));
         }
 
         if (null !== $filter->to) {
             $queryBuilder
                 ->andWhere('hit.calledAt <= :statisticsTo')
-                ->setParameter('statisticsTo', $filter->to);
+                ->setParameter('statisticsTo', $filter->to->setTimezone($storageTimezone));
         }
 
         if (null !== $filter->bot) {

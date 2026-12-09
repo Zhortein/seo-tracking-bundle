@@ -40,8 +40,10 @@ final readonly class HitRetentionPurger implements HitRetentionPurgerInterface
         $pageCallMetadata = $entityManager->getClassMetadata($this->pageCallClass);
         $this->validateMetadata($hitMetadata, $pageCallMetadata);
 
-        $candidateHits = $this->countCandidates($entityManager, $options->cutoff);
-        $affectedPageCalls = $this->countAffectedPageCalls($entityManager, $pageCallMetadata, $options->cutoff);
+        // Hits are stored without a timezone, at the time of the default one.
+        $cutoff = $options->cutoff->setTimezone(new \DateTimeZone(date_default_timezone_get()));
+        $candidateHits = $this->countCandidates($entityManager, $cutoff);
+        $affectedPageCalls = $this->countAffectedPageCalls($entityManager, $pageCallMetadata, $cutoff);
         $undatedHits = $this->countUndatedHits($entityManager);
 
         if (!$options->apply || 0 === $candidateHits) {
@@ -65,7 +67,7 @@ final readonly class HitRetentionPurger implements HitRetentionPurgerInterface
             $entityManager,
             $hitIdentifier,
             $pageCallIdentifier,
-            $options->cutoff,
+            $cutoff,
             $options->batchSize,
         )) {
             $hitIds = array_column($rows, 'hitId');
