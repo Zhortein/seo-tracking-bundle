@@ -53,6 +53,37 @@ final class TrackingPayloadFactoryTest extends TestCase
         (new TrackingPayloadFactory())->fromRequest(new Request(content: '[]'));
     }
 
+    public function testATitleLongerThanItsColumnIsShortened(): void
+    {
+        $payload = (new TrackingPayloadFactory())->fromRequest(new Request(content: json_encode([
+            'url' => 'https://example.test/current',
+            'title' => str_repeat('é', 300),
+        ], JSON_THROW_ON_ERROR)));
+
+        self::assertSame(str_repeat('é', 255), $payload->title);
+    }
+
+    #[DataProvider('longLanguages')]
+    public function testALanguageLongerThanItsColumnLosesItsLastSubtags(string $language, ?string $expected): void
+    {
+        $payload = (new TrackingPayloadFactory())->fromRequest(new Request(content: json_encode([
+            'url' => 'https://example.test/current',
+            'language' => $language,
+        ], JSON_THROW_ON_ERROR)));
+
+        self::assertSame($expected, $payload->language);
+    }
+
+    /**
+     * @return iterable<string, array{string, ?string}>
+     */
+    public static function longLanguages(): iterable
+    {
+        yield 'variant' => ['ca-ES-valencia', 'ca-ES'];
+        yield 'singleton left last' => ['en-US-x-twain', 'en-US'];
+        yield 'no subtag fits' => ['abcdefghijkl', null];
+    }
+
     #[DataProvider('invalidPayloads')]
     public function testItRejectsMalformedOrInvalidPayloads(string $content): void
     {
@@ -77,5 +108,6 @@ final class TrackingPayloadFactoryTest extends TestCase
         yield 'invalid optional type' => ['{"url":"https://example.test","campaign":12}'];
         yield 'nested dimensions' => ['{"url":"https://example.test","dimensions":{"tenant":{"id":12}}}'];
         yield 'dimension list' => ['{"url":"https://example.test","dimensions":["tenant"]}'];
+        yield 'oversized payload' => [json_encode(['url' => 'https://example.test', 'routeArgs' => ['slug' => str_repeat('x', 40_000)]], JSON_THROW_ON_ERROR)];
     }
 }

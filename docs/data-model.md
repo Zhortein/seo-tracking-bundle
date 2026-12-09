@@ -45,12 +45,12 @@ ad-hoc SQL update.
 | `anonymizedIp` | Masked IPv4 or IPv6 address. |
 | `calledAt`, `exitedAt` | Entry and optional exit instants, stored without a timezone at the time of PHP's default one. |
 | `durationSeconds` | Calculated duration when a hit is closed; reports retain only non-negative samples. |
-| `language` | Browser language supplied by JavaScript. |
+| `language` | Browser language supplied by JavaScript, shortened to 10 characters as RFC 4647 lookup does. |
 | `screenWidth`, `screenHeight` | Browser screen dimensions when available. |
 | `parentHit` | Previous hit identifier from the current browser session storage. |
 | `delaySincePreviousHit` | Delay from the known parent call. |
 | `bot` | Heuristic robot result for the hit. |
-| `pageTitle`, `pageType` | Browser title and application-defined generic type. |
+| `pageTitle`, `pageType` | Browser title, shortened to 255 characters, and application-defined generic type. |
 | `dimensions` | Nullable, bounded scalar JSON object supplied by the application. |
 
 The bundle does not create a visitor, device or session entity. `parentHit`
@@ -61,8 +61,8 @@ can be cut by consent, retention, browser behavior or failed requests.
 
 1. Stimulus connects and sends a JSON creation request when tracking is
    allowed.
-2. The endpoint validates the payload, consent and optional rate limit before
-   any row is written.
+2. The endpoint validates the payload (32 KiB at most), consent and optional
+   rate limit before any row is written.
 3. The page call is found or created from the functional grouping key.
 4. A new hit is stored and its identifier is returned to the browser.
 5. The controller stores that identifier in session storage for the next
