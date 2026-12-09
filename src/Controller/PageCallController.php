@@ -12,7 +12,6 @@ use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 use Zhortein\SeoTrackingBundle\Entity\PageCallHitInterface;
 use Zhortein\SeoTrackingBundle\Entity\PageCallInterface;
@@ -60,7 +59,6 @@ class PageCallController extends AbstractController
     ) {
     }
 
-    #[Route('/page-call/track', name: 'page_call_track', methods: ['POST'])]
     public function track(Request $request, EntityManagerInterface $em, EventDispatcherInterface $dispatcher): JsonResponse
     {
         $rateLimit = $this->rateLimiter->consume($request, TrackingEndpoint::CREATION);
@@ -110,7 +108,6 @@ class PageCallController extends AbstractController
         return new JsonResponse(['hitId' => $this->entityAccessor->getHitId($hit)]);
     }
 
-    #[Route('/page-call/exit', name: 'page_call_exit', methods: ['POST'])]
     public function exit(Request $request, EntityManagerInterface $em, EventDispatcherInterface $dispatcher): JsonResponse
     {
         $rateLimit = $this->rateLimiter->consume($request, TrackingEndpoint::CLOSURE);
