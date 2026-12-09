@@ -6,16 +6,28 @@ namespace Zhortein\SeoTrackingBundle\Tracking\Request;
 
 use Symfony\Component\HttpFoundation\Request;
 use Zhortein\SeoTrackingBundle\Tracking\Dimension\TrackingDimensionNormalizer;
+use Zhortein\SeoTrackingBundle\Tracking\Referrer\TrackingReferrerNormalizer;
 
 final readonly class TrackingPayloadFactory
 {
-    public function __construct(private ?TrackingDimensionNormalizer $dimensionNormalizer = null)
-    {
+    /**
+     * Several times what the bundle's script sends with the longest values it accepts.
+     */
+    private const int MAX_PAYLOAD_BYTES = 32768;
+
+    public function __construct(
+        private ?TrackingDimensionNormalizer $dimensionNormalizer = null,
+        private ?TrackingReferrerNormalizer $referrerNormalizer = null,
+    ) {
     }
 
     public function fromRequest(Request $request): TrackingPayload
     {
         $content = $request->getContent();
+        if (strlen($content) > self::MAX_PAYLOAD_BYTES) {
+            throw new \InvalidArgumentException(sprintf('The JSON payload cannot exceed %d bytes.', self::MAX_PAYLOAD_BYTES));
+        }
+
         $decoded = json_decode($content, true, 512, JSON_THROW_ON_ERROR);
         if (!str_starts_with(ltrim($content), '{')) {
             throw new UnsupportedTrackingPayloadException('The JSON payload must be an object.');
@@ -37,19 +49,52 @@ final readonly class TrackingPayloadFactory
             $canonicalUrl,
             $this->optionalString($data, 'route', 255),
             $routeArgs,
-            $this->optionalString($data, 'campaign', 255),
-            $this->optionalString($data, 'medium', 255),
-            $this->optionalString($data, 'source', 255),
-            $this->optionalString($data, 'term', 255),
-            $this->optionalString($data, 'content', 255),
-            $this->optionalString($data, 'language', 10),
+            $this->shortenedString($data, 'campaign', 255),
+            $this->shortenedString($data, 'medium', 255),
+            $this->shortenedString($data, 'source', 255),
+            $this->shortenedString($data, 'term', 255),
+            $this->shortenedString($data, 'content', 255),
+            $this->language($data),
             $this->optionalPositiveInt($screen, 'width'),
             $this->optionalPositiveInt($screen, 'height'),
             $this->optionalIdentifier($data, 'parentHitId'),
-            $this->optionalString($data, 'title', 255),
+            $this->shortenedString($data, 'title', 255),
             $this->optionalString($data, 'type', 255),
             ($this->dimensionNormalizer ?? new TrackingDimensionNormalizer())->normalize($data['dimensions'] ?? null),
+            ($this->referrerNormalizer ?? new TrackingReferrerNormalizer())->normalize($this->optionalText($data, 'referrer'), $url),
         );
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    private function language(array $data): ?string
+    {
+        $language = $this->optionalText($data, 'language');
+        if (null === $language || mb_strlen($language) <= 10) {
+            return $language;
+        }
+
+        // Shortened from its end as RFC 4647 lookup does, which never leaves a single-character subtag last.
+        $subtags = explode('-', $language);
+        while (mb_strlen(implode('-', $subtags)) > 10) {
+            array_pop($subtags);
+        }
+        while (1 === mb_strlen((string) array_last($subtags))) {
+            array_pop($subtags);
+        }
+
+        return [] === $subtags ? null : implode('-', $subtags);
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    private function shortenedString(array $data, string $key, int $maxLength): ?string
+    {
+        $value = $this->optionalText($data, $key);
+
+        return null === $value ? null : mb_substr($value, 0, $maxLength);
     }
 
     /**
@@ -70,7 +115,7 @@ final readonly class TrackingPayloadFactory
      */
     private function optionalUrl(array $data, string $key): ?string
     {
-        $url = $this->optionalString($data, $key, 2048);
+        $url = $this->shortenedString($data, $key, 2048);
         if (null === $url) {
             return null;
         }
@@ -88,6 +133,19 @@ final readonly class TrackingPayloadFactory
      */
     private function optionalString(array $data, string $key, int $maxLength): ?string
     {
+        $value = $this->optionalText($data, $key);
+        if (null !== $value && mb_strlen($value) > $maxLength) {
+            throw new \InvalidArgumentException(sprintf('The "%s" field is too long.', $key));
+        }
+
+        return $value;
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    private function optionalText(array $data, string $key): ?string
+    {
         $value = $data[$key] ?? null;
         if (null === $value || '' === $value) {
             return null;
@@ -95,10 +153,6 @@ final readonly class TrackingPayloadFactory
 
         if (!is_string($value)) {
             throw new \InvalidArgumentException(sprintf('The "%s" field must be a string.', $key));
-        }
-
-        if (mb_strlen($value) > $maxLength) {
-            throw new \InvalidArgumentException(sprintf('The "%s" field is too long.', $key));
         }
 
         return $value;

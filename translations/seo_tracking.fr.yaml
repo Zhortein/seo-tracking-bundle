@@ -23,6 +23,7 @@ statistics:
     utm_media: 'Supports UTM'
     page_types: 'Types de pages'
     languages: 'Langues'
+    referrers: 'Sites de provenance'
     custom_dimensions: 'Dimensions personnalisées'
     dimension: 'Dimension : %name%'
     hit_count: '%count% consultations'

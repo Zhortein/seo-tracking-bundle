@@ -40,10 +40,10 @@ ad-hoc SQL update.
 |---|---|
 | `pageCall` | Owning aggregate. |
 | `url` | URL observed in the browser, including a non-canonical variant. |
-| `referrer` | Referrer truncated to 2048 characters. |
+| `referrer` | Host of the other site the visitor came from, lowercase and without `www.`, never a path or a query. See [where a visit comes from](#where-a-visit-comes-from). |
 | `userAgent` | Raw User-Agent truncated to 512 characters. |
 | `anonymizedIp` | Masked IPv4 or IPv6 address. |
-| `calledAt`, `exitedAt` | Entry and optional exit instants. |
+| `calledAt`, `exitedAt` | Entry and optional exit instants, written at the time of PHP's default timezone, in a column with or without timezone. |
 | `durationSeconds` | Calculated duration when a hit is closed; reports retain only non-negative samples. |
 | `language` | Browser language supplied by JavaScript. |
 | `screenWidth`, `screenHeight` | Browser screen dimensions when available. |
@@ -53,18 +53,47 @@ ad-hoc SQL update.
 | `pageTitle`, `pageType` | Browser title and application-defined generic type. |
 | `dimensions` | Nullable, bounded scalar JSON object supplied by the application. |
 
+A value read from the page that exceeds its column (address, title, UTM value)
+is shortened rather than losing the page view, and a language keeps whole
+subtags as RFC 4647 lookup does (`ca-ES` for `ca-ES-valencia`).
+
 The bundle does not create a visitor, device or session entity. `parentHit`
 links only a best-effort sequence in the current browser session storage and
 can be cut by consent, retention, browser behavior or failed requests.
+
+## Where a visit comes from
+
+For the page view that brings the visitor to a document, the controller sends
+the host of `document.referrer` when it is another site, and the endpoint
+checks it again:
+
+| Arrival | `referrer` |
+|---|---|
+| Link from `https://www.search.example/results?q=…` | `search.example` |
+| Same link, then an anchor of that page followed before consent | `search.example` |
+| Typed address, bookmark, application or `no-referrer` policy | `null` |
+| Link from another page of the same site | `null` |
+| Turbo visit, back-forward cache restoration or reload | `null` |
+
+Statistics rank these hosts in `StatisticsReport::$referrers`. Hits recorded
+before 2.1 hold the tracked page instead, which reports ignore. To clear them
+from the default table:
+
+```sql
+UPDATE seo_page_call_hit SET referrer = NULL WHERE referrer LIKE '%/%';
+```
 
 ## Browser lifecycle
 
 1. Stimulus connects and sends a JSON creation request when tracking is
    allowed.
-2. The endpoint validates the payload, consent and optional rate limit before
-   any row is written.
-3. The page call is found or created from the functional grouping key.
-4. A new hit is stored and its identifier is returned to the browser.
+2. The endpoint validates the payload (32 KiB at most), consent and optional
+   rate limit before any row is written.
+3. The page call is found or created from the functional grouping key. An
+   existing one stays locked until its hit is written, so that page views of
+   the same page at the same time are all counted in `nbCalls`.
+4. A new hit is stored and its identifier is returned to the browser, with an
+   exit token signed by `kernel.secret` that alone closes the hit.
 5. The controller stores that identifier in session storage for the next
    parent link.
 6. Page hide, Turbo transitions, visibility changes or Stimulus disconnect

@@ -11,7 +11,7 @@ final readonly class StatisticsCacheKeyGenerator
     public function generate(StatisticsFilter $filter, int $limit): string
     {
         $payload = [
-            'version' => 1,
+            'version' => 2,
             'from' => $this->date($filter->from),
             'to' => $this->date($filter->to),
             'timezone' => $filter->timezone->getName(),
@@ -21,7 +21,7 @@ final readonly class StatisticsCacheKeyGenerator
             'limit' => $limit,
         ];
 
-        return 'seo_tracking.statistics.report.v1.'.hash(
+        return 'seo_tracking.statistics.report.v2.'.hash(
             'sha256',
             json_encode($payload, JSON_THROW_ON_ERROR | JSON_PRESERVE_ZERO_FRACTION),
         );

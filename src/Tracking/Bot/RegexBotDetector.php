@@ -4,6 +4,12 @@ declare(strict_types=1);
 
 namespace Zhortein\SeoTrackingBundle\Tracking\Bot;
 
+use Jaybizzle\CrawlerDetect\CrawlerDetect;
+use Symfony\Component\HttpFoundation\RequestStack;
+
+/**
+ * Classifies a request as human or as a robot of a known family.
+ */
 final readonly class RegexBotDetector implements BotClassifierInterface, BotDetectorInterface
 {
     /**
@@ -25,12 +31,11 @@ final readonly class RegexBotDetector implements BotClassifierInterface, BotDete
             'category' => 'monitoring',
             'identifier' => 'uptime-monitor',
         ],
-        [
-            'pattern' => '/bot|crawl|slurp|spider/i',
-            'category' => 'crawler',
-            'identifier' => 'generic-crawler',
-        ],
     ];
+
+    public function __construct(private ?RequestStack $requestStack = null)
+    {
+    }
 
     public function isBot(?string $userAgent): bool
     {
@@ -39,20 +44,36 @@ final readonly class RegexBotDetector implements BotClassifierInterface, BotDete
 
     public function classify(?string $userAgent): BotClassification
     {
-        if (null === $userAgent || '' === trim($userAgent)) {
-            return BotClassification::human('regex-default');
-        }
+        $crawlerDetect = new CrawlerDetect($this->headers($userAgent));
+        $agent = (string) $crawlerDetect->getUserAgent();
 
         foreach (self::RULES as $rule) {
-            if (1 === preg_match($rule['pattern'], $userAgent)) {
-                return BotClassification::robot(
-                    'regex-default',
-                    $rule['category'],
-                    $rule['identifier'],
-                );
+            if (1 === preg_match($rule['pattern'], $agent)) {
+                return BotClassification::robot('regex-default', $rule['category'], $rule['identifier']);
             }
         }
 
+        if ($crawlerDetect->isCrawler()) {
+            return BotClassification::robot('regex-default', 'crawler', 'generic-crawler');
+        }
+
         return BotClassification::human('regex-default');
+    }
+
+    /**
+     * Gives the headers of the current request when it sent this User-Agent, since a crawler may name itself in another header such as From.
+     *
+     * @return array<list<string|null>>
+     */
+    private function headers(?string $userAgent): array
+    {
+        $headers = ['user-agent' => [$userAgent ?? '']];
+        $request = $this->requestStack?->getCurrentRequest();
+        if (null !== $request && $request->headers->get('User-Agent') === $userAgent) {
+            return $request->headers->all() + $headers;
+        }
+
+        // Without headers, the detector would classify the User-Agent of $_SERVER instead of this one.
+        return $headers;
     }
 }

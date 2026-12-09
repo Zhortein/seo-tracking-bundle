@@ -66,6 +66,7 @@ final class Html5StatisticsRenderingTest extends TestCase
                 ->setExitedAt($calledAt->modify('+8 seconds'))
                 ->setPageType('article')
                 ->setDimensions(['tenant' => 'acme'])
+                ->setReferrer('search.example')
                 ->setBot(false);
             $entityManager->persist($pageCall);
             $entityManager->persist($hit);
@@ -79,6 +80,7 @@ final class Html5StatisticsRenderingTest extends TestCase
                 $html,
             );
             self::assertStringNotContainsString('<script>alert(1)</script>', $html);
+            self::assertStringContainsString('<span>search.example</span>', $html);
 
             $translator->setLocale('fr');
             $french = $twig->createTemplate('{{ seo_tracking_statistics() }}')->render();
@@ -100,8 +102,8 @@ final class Html5StatisticsRenderingTest extends TestCase
             );
             $zero = $twig->createTemplate('{{ seo_tracking_statistics(report) }}')->render(['report' => $zeroReport]);
             self::assertStringContainsString('<progress max="1" value="0">', $zero);
-            self::assertStringNotContainsStringIgnoringCase('nan', $zero);
-            self::assertStringNotContainsStringIgnoringCase('infinity', $zero);
+            // As whole words, since a French label such as "provenance" contains "nan".
+            self::assertDoesNotMatchRegularExpression('/\b(?:nan|inf)\b/i', $zero);
         } finally {
             $kernel->shutdown();
         }

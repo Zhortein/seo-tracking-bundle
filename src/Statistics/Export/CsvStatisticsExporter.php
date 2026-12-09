@@ -80,7 +80,7 @@ final readonly class CsvStatisticsExporter implements CsvStatisticsExporterInter
 
         return json_encode(
             $dimensions,
-            JSON_THROW_ON_ERROR | JSON_PRESERVE_ZERO_FRACTION | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE,
+            JSON_THROW_ON_ERROR | JSON_FORCE_OBJECT | JSON_PRESERVE_ZERO_FRACTION | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE,
         );
     }
 

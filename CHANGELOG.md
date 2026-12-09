@@ -10,6 +10,68 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [2.1.0] – 2026-12-09
+
+### Added
+
+- Recorded the host of the other site a visit comes from, ranked in
+  `StatisticsReport::$referrers` and both themes.
+
+### Changed
+
+- Classified generic crawlers with `jaybizzle/crawler-detect`, which keeps
+  phones such as CUBOT human and also reads headers such as `From`.
+  Command-line clients and headless browsers now count as robots.
+
+### Fixed
+
+- Stored where the visitor came from in `referrer`, which held the tracked
+  page itself.
+- Ranked numeric labels such as `utm_campaign=2026`, which made the whole
+  report fail.
+- Compared period bounds as instants whatever PHP's default timezone and
+  whether the `calledAt` column keeps a timezone.
+- Shortened a title over 255 characters and a language tag over 10, which
+  rejected the page view.
+- Shortened an address over 2048 characters and a UTM value over 255, which
+  rejected the page view.
+- Refused tracking payloads over 32 KiB, whose route arguments were stored
+  whole.
+- Treated a hit identifier the database refuses as unknown instead of failing
+  with an error 500.
+- Recorded both first visits of a page made at the same time, the second of
+  which failed with an error 500, and logged a hit that cannot be stored.
+- Counted in `nbCalls` both page views of a page made at the same time, one
+  of which was lost.
+- Kept the next page view unlinked after a revocation during the tracking
+  request.
+- Recorded the page view in a browser that refuses session storage.
+- Stored a whole float dimension such as `1.0` as the integer the browser
+  sends anyway, so that a filter on `1.0` finds it.
+- Drew the bars of the Bootstrap 5 theme in SVG instead of style attributes,
+  which a strict Content-Security-Policy blocked.
+- Exported a hit without dimensions as the JSON object `{}`, not the array
+  `[]`.
+- Removed the controller's route attributes, which gave an application
+  importing controllers by attribute a second, undocumented pair of routes.
+- Required the exit token returned with each hit to close it, so that a
+  client can no longer close the hits of others by their sequential
+  identifiers.
+- Keyed the rate-limit hash of the client address with `kernel.secret`, so
+  that trying every address no longer reverses it. Buckets start afresh once.
+- Removed `days: null` from the configuration example, which Symfony refuses.
+
+### Migration
+
+- No Doctrine migration is required. Earlier hits keep the tracked page in
+  `referrer`, which reports ignore and
+  [`docs/data-model.md`](docs/data-model.md#where-a-visit-comes-from) shows
+  how to clear. Cached reports are computed again under a new key.
+- Recompile the asset map with the update: a page still running the previous
+  script cannot close its hit, which stays open and out of durations.
+
+---
+
 ## [2.0.0] – 2026-12-02
 
 ### Changed

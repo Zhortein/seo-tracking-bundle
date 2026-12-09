@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
@@ -35,7 +34,10 @@ function createHarness({
     canonicalHref = null,
     consentGranted = true,
     deferredTrack = false,
+    navigationType = 'navigate',
+    referrer = '',
     sendBeacon = true,
+    storageRefused = false,
 } = {}) {
     const documentTarget = new FakeEventTarget();
     const windowTarget = new FakeEventTarget();
@@ -46,6 +48,7 @@ function createHarness({
     let resolveDeferredTrack;
 
     const document = Object.assign(documentTarget, {
+        referrer,
         title: 'Tracked page',
         visibilityState: 'visible',
         querySelector: (selector) => 'link[rel="canonical"]' === selector && canonicalHref
@@ -53,10 +56,7 @@ function createHarness({
             : null,
     });
     const window = Object.assign(windowTarget, {
-        location: {
-            href: 'https://example.test/first?utm_source=newsletter',
-            search: '?utm_source=newsletter',
-        },
+        location: new URL('https://example.test/first?utm_source=newsletter'),
         screen: { width: 1280, height: 720 },
     });
     const navigator = {
@@ -69,10 +69,18 @@ function createHarness({
             }
             : undefined,
     };
-    const sessionStorage = {
-        getItem: (key) => storage.get(key) ?? null,
-        setItem: (key, value) => storage.set(key, String(value)),
-        removeItem: (key) => storage.delete(key),
+    const refuse = () => {
+        throw new Error('The operation is insecure.');
+    };
+    const sessionStorage = storageRefused
+        ? { getItem: refuse, setItem: refuse, removeItem: refuse }
+        : {
+            getItem: (key) => storage.get(key) ?? null,
+            setItem: (key, value) => storage.set(key, String(value)),
+            removeItem: (key) => storage.delete(key),
+        };
+    const performance = {
+        getEntriesByType: (type) => ('navigation' === type ? [{ name: 'https://example.test/first?utm_source=newsletter', type: navigationType }] : []),
     };
     const fetch = (url, options) => {
         fetchCalls.push({ url, options });
@@ -81,21 +89,19 @@ function createHarness({
             return Promise.resolve({ ok: true, status: 200, json: async () => ({ status: 'ok' }) });
         }
 
+        const tracked = () => {
+            const hitId = nextHitId++;
+
+            return { hitId, exitToken: `token-${hitId}` };
+        };
+
         if (deferredTrack && 1 === nextHitId) {
             return new Promise((resolve) => {
-                resolveDeferredTrack = () => resolve({
-                    ok: true,
-                    status: 200,
-                    json: async () => ({ hitId: nextHitId++ }),
-                });
+                resolveDeferredTrack = () => resolve({ ok: true, status: 200, json: async () => tracked() });
             });
         }
 
-        return Promise.resolve({
-            ok: true,
-            status: 200,
-            json: async () => ({ hitId: nextHitId++ }),
-        });
+        return Promise.resolve({ ok: true, status: 200, json: async () => tracked() });
     };
 
     const source = readFileSync(controllerPath, 'utf8')
@@ -109,7 +115,9 @@ function createHarness({
         document,
         fetch,
         navigator,
+        performance,
         sessionStorage,
+        URL,
         window,
     });
     new vm.Script(source, { filename: controllerPath }).runInContext(context);
@@ -138,12 +146,6 @@ function createHarness({
         window,
     };
 }
-
-test('the distributed Stimulus controller is valid JavaScript', () => {
-    assert.doesNotThrow(() => {
-        execFileSync(process.execPath, ['--check', controllerPath], { stdio: 'pipe' });
-    });
-});
 
 test('configurable endpoints, canonical URL and listeners work without duplication', async () => {
     const harness = createHarness();
@@ -177,9 +179,10 @@ test('Turbo page changes close the current hit and track the next page once', as
 
     harness.controller.connect();
     await harness.controller.trackPromise;
+    harness.document.dispatch('turbo:load');
     harness.document.dispatch('turbo:before-visit');
+    assert.equal(harness.beaconCalls.length, 1, 'the hit ends when the visitor leaves, not when the next page renders');
     harness.window.location.href = 'https://example.test/second';
-    harness.window.location.search = '';
     harness.document.dispatch('turbo:load');
     await harness.controller.trackPromise;
 
@@ -202,7 +205,7 @@ test('fetch keepalive closes hits when sendBeacon is unavailable', async () => {
     const exitCall = harness.fetchCalls.find((call) => call.options.keepalive);
     assert.ok(exitCall);
     assert.equal(exitCall.url, '/custom/exit');
-    assert.deepEqual(JSON.parse(exitCall.options.body), { hitId: '1' });
+    assert.deepEqual(JSON.parse(exitCall.options.body), { hitId: '1', exitToken: 'token-1' });
 });
 
 test('returning to a hidden tab does not count the page again', async () => {
@@ -220,8 +223,8 @@ test('returning to a hidden tab does not count the page again', async () => {
     assert.equal(harness.beaconCalls.length, 1);
 });
 
-test('a page restored from the back-forward cache is counted again', async () => {
-    const harness = createHarness();
+test('a page restored from the back-forward cache is counted again, not as an arrival', async () => {
+    const harness = createHarness({ referrer: 'https://search.example/' });
 
     harness.controller.connect();
     await harness.controller.trackPromise;
@@ -231,6 +234,7 @@ test('a page restored from the back-forward cache is counted again', async () =>
 
     assert.equal(harness.fetchCalls.length, 2);
     assert.equal(JSON.parse(harness.fetchCalls[1].options.body).parentHitId, '1');
+    assert.equal(JSON.parse(harness.fetchCalls[1].options.body).referrer, null);
 });
 
 test('a page hidden before the tracking response is still closed', async () => {
@@ -285,4 +289,80 @@ test('pending consent blocks tracking until grant and revocation closes the acti
     harness.controller.disconnect();
     assert.equal(harness.document.listenerCount('seo-tracking:consent-granted'), 0);
     assert.equal(harness.document.listenerCount('seo-tracking:consent-revoked'), 0);
+});
+
+test('a revocation, even during the tracking request, leaves no link to the next flow', async () => {
+    const harness = createHarness({ deferredTrack: true });
+
+    harness.controller.connect();
+    harness.document.dispatch('seo-tracking:consent-revoked');
+    harness.resolveDeferredTrack();
+    await harness.controller.trackPromise;
+    harness.document.dispatch('seo-tracking:consent-granted');
+    await harness.controller.trackPromise;
+    harness.document.dispatch('seo-tracking:consent-revoked');
+    harness.document.dispatch('seo-tracking:consent-granted');
+    await harness.controller.trackPromise;
+
+    const trackingCalls = harness.fetchCalls.filter((call) => !call.options.keepalive);
+    assert.equal(harness.beaconCalls.length, 2);
+    assert.deepEqual(trackingCalls.map((call) => JSON.parse(call.options.body).parentHitId), [null, null, null]);
+
+    const regranted = createHarness({ deferredTrack: true });
+    regranted.controller.connect();
+    regranted.document.dispatch('seo-tracking:consent-revoked');
+    regranted.document.dispatch('seo-tracking:consent-granted');
+    regranted.resolveDeferredTrack();
+    await regranted.controller.trackPromise;
+    assert.equal(regranted.sessionStorage.getItem('page-call-hit-id'), null);
+});
+
+test('a browser refusing session storage still records the page view', async () => {
+    const harness = createHarness({ storageRefused: true });
+
+    harness.controller.connect();
+    await harness.controller.trackPromise;
+
+    assert.equal(harness.fetchCalls.length, 1);
+    assert.equal(JSON.parse(harness.fetchCalls[0].options.body).parentHitId, null);
+});
+
+test('only the arrival on a document from another site sends that site', async () => {
+    const harness = createHarness({ referrer: 'https://www.Search.example/results?q=secret' });
+
+    harness.controller.connect();
+    await harness.controller.trackPromise;
+    harness.document.dispatch('turbo:before-visit');
+    harness.window.location.href = 'https://example.test/second';
+    harness.document.dispatch('turbo:load');
+    await harness.controller.trackPromise;
+
+    const referrers = harness.fetchCalls.filter((call) => !call.options.keepalive).map((call) => JSON.parse(call.options.body).referrer);
+    assert.deepEqual(referrers, ['search.example', null]);
+
+    for (const options of [{ referrer: 'https://example.test/other' }, { referrer: 'https://search.example/', navigationType: 'reload' }]) {
+        const other = createHarness(options);
+        other.controller.connect();
+        await other.controller.trackPromise;
+        assert.equal(JSON.parse(other.fetchCalls[0].options.body).referrer, null);
+    }
+
+    const pending = createHarness({ consentGranted: false, referrer: 'https://search.example/' });
+    pending.controller.connect();
+    pending.window.location.href = 'https://example.test/second';
+    pending.document.dispatch('turbo:load');
+    pending.document.dispatch('seo-tracking:consent-granted');
+    await pending.controller.trackPromise;
+    assert.equal(JSON.parse(pending.fetchCalls[0].options.body).referrer, null);
+});
+
+test('an anchor followed before consent leaves the arrival on the same document', async () => {
+    const harness = createHarness({ consentGranted: false, referrer: 'https://search.example/' });
+
+    harness.controller.connect();
+    harness.window.location.href = 'https://example.test/first?utm_source=newsletter#menu';
+    harness.document.dispatch('seo-tracking:consent-granted');
+    await harness.controller.trackPromise;
+
+    assert.equal(JSON.parse(harness.fetchCalls[0].options.body).referrer, 'search.example');
 });

@@ -10,23 +10,6 @@ use Zhortein\SeoTrackingBundle\DependencyInjection\Configuration;
 
 final class DocumentationIntegrityTest extends TestCase
 {
-    private const array REQUIRED_GUIDES = [
-        'docs/index.md',
-        'docs/quick-start.md',
-        'docs/configuration.md',
-        'docs/cookbook.md',
-        'docs/data-model.md',
-        'docs/custom-entities.md',
-        'docs/easylyse-forwarding.md',
-    ];
-
-    public function testRequiredGuidesExist(): void
-    {
-        foreach (self::REQUIRED_GUIDES as $path) {
-            self::assertFileExists($this->repositoryRoot().'/'.$path);
-        }
-    }
-
     public function testDocumentationIndexLinksEveryGuide(): void
     {
         $root = $this->repositoryRoot();

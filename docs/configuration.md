@@ -34,7 +34,7 @@ zhortein_seo_tracking:
             ttl: 0
 
     retention:
-        days: null
+        # days: unset by default, so no policy cutoff
         batch_size: 500
         remove_empty_page_calls: false
 
@@ -123,7 +123,7 @@ DTOs yourself. See [statistics presentation](statistics-presentation.md).
 
 | Option | Default | Validation and behavior |
 |---|---|---|
-| `retention.days` | `null` | `null` disables the policy cutoff; otherwise integer ≥ 1. |
+| `retention.days` | unset | Unset disables the policy cutoff; otherwise integer ≥ 1. |
 | `retention.batch_size` | `500` | Integer ≥ 1. |
 | `retention.remove_empty_page_calls` | `false` | Whether the applied purge removes aggregates emptied by that purge. |
 
@@ -163,7 +163,7 @@ policy examples, response headers and trusted-proxy guidance.
 | `easylyse_api_page_call_endpoint` | Easylyse page-call URL | Receives successful hit events. |
 | `easylyse_api_page_exit_endpoint` | Easylyse exit URL | Receives successful closure events. |
 | `easylyse_timeout` | `300` | HTTP client timeout in seconds. |
-| `auto_send` | `false` | Accepted for historical compatibility but not read by 2.0; do not rely on it. |
+| `auto_send` | `false` | Accepted for historical compatibility but not read by 2.1; do not rely on it. |
 
 Forwarding is disabled by default and is not required for local statistics.
 It sends more data than the bundle's CSV exporter, including the stored

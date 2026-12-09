@@ -13,7 +13,7 @@ zhortein_seo_tracking:
         remove_empty_page_calls: false
 ```
 
-`days: null` is the backward-compatible default and means that no policy cutoff exists. `remove_empty_page_calls` is also false by default: a purge then keeps an emptied page-call aggregate with `nbCalls = 0`, its historical first-call timestamp and no last-call timestamp.
+Without `days`, the backward-compatible default, no policy cutoff exists. `remove_empty_page_calls` is also false by default: a purge then keeps an emptied page-call aggregate with `nbCalls = 0`, its historical first-call timestamp and no last-call timestamp.
 
 ## Preview before applying
 

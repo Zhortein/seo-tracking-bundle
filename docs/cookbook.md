@@ -1,6 +1,6 @@
 # Application cookbook
 
-These recipes use the public 2.0 APIs and are intended to be adapted inside a
+These recipes use the public 2.1 APIs and are intended to be adapted inside a
 consuming Symfony application. They do not create public dashboard or export
 routes automatically; authorization remains application-owned.
 
@@ -120,8 +120,8 @@ $filter = new StatisticsFilter(
 $report = $statistics->report($filter);
 ```
 
-All supplied dimensions must match. The boolean `true`, integer `1`, float
-`1.0` and string `"1"` are different values.
+All supplied dimensions must match. The boolean `true`, the number `1` and the
+string `"1"` are different values.
 
 ## Browse observations with bounded memory
 

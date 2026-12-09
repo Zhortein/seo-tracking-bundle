@@ -25,7 +25,9 @@
                         aria-valuemin="0"
                         aria-valuemax="{{ maximum }}"
                     >
-                        <div class="progress-bar" style="width: {{ percentage }}%"></div>
+                        <svg class="w-100 h-100 text-primary" viewBox="0 0 100 1" preserveAspectRatio="none" aria-hidden="true">
+                            <rect width="{{ percentage }}" height="1" fill="currentColor"></rect>
+                        </svg>
                     </div>
                 </div>
             {% else %}
@@ -131,18 +133,23 @@
                 <figcaption class="visually-hidden">
                     {{ 'statistics.evolution_chart'|trans({}, 'seo_tracking') }}
                 </figcaption>
-                <div class="d-flex align-items-end gap-2" style="min-height: 8rem">
+                <div class="d-flex align-items-end gap-2">
                     {% for point in report.trend %}
                         {% set bounded_hits = point.hits < 0 ? 0 : (point.hits > maximum ? maximum : point.hits) %}
                         {% set percentage = bounded_hits >= maximum ? 100 : ((bounded_hits / maximum) * 100)|round %}
-                        <div class="d-flex flex-column justify-content-end align-items-center flex-fill h-100">
+                        {% set percentage = bounded_hits > 0 and percentage < 2 ? 2 : percentage %}
+                        <div class="d-flex flex-column justify-content-end align-items-center flex-fill">
                             <span class="small">{{ point.hits }}</span>
-                            <div
-                                class="bg-primary w-100"
-                                style="height: {{ percentage }}%; min-height: {{ bounded_hits > 0 ? 2 : 0 }}px"
+                            <svg
+                                class="w-100 text-primary"
+                                height="128"
+                                viewBox="0 0 1 100"
+                                preserveAspectRatio="none"
                                 role="img"
                                 aria-label="{{ point.date|date('Y-m-d', report.filter.timezone.name) }} — {{ 'statistics.hit_count'|trans({'%count%': point.hits}, 'seo_tracking') }}"
-                            ></div>
+                            >
+                                <rect y="{{ 100 - percentage }}" width="1" height="{{ percentage }}" fill="currentColor"></rect>
+                            </svg>
                             <time
                                 class="small text-body-secondary"
                                 datetime="{{ point.date|date('Y-m-d', report.filter.timezone.name) }}"
@@ -219,6 +226,9 @@
             </div>
             <div class="col-12 col-md-4">
                 {{ statistics.ranking('statistics.languages'|trans({}, 'seo_tracking'), report.languages) }}
+            </div>
+            <div class="col-12 col-md-4">
+                {{ statistics.ranking('statistics.referrers'|trans({}, 'seo_tracking'), report.referrers) }}
             </div>
         </div>
     {% endblock %}

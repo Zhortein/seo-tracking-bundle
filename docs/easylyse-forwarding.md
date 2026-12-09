@@ -26,7 +26,7 @@ relevant endpoint are non-empty. The key is sent in the `X-Api-Key` header.
 HTTP errors and transport exceptions are logged and do not roll back the local
 hit.
 
-`auto_send` remains an accepted historical configuration key in 2.0 but is not
+`auto_send` remains an accepted historical configuration key in 2.1 but is not
 read by the listener. Do not use it as an enable/disable switch;
 `easylyse_enabled` controls the integration.
 
@@ -40,7 +40,7 @@ The page-call event can include:
 - first and last call timestamps;
 - parent-hit identifier and delay;
 - page title and type;
-- referrer and stored User-Agent;
+- referring host and stored User-Agent;
 - anonymized IP;
 - language and screen dimensions;
 - bot booleans and hit timestamps.

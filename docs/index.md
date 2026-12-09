@@ -1,6 +1,6 @@
 # Documentation
 
-This index describes the public behavior of SEO Tracking Bundle 2.0. Start
+This index describes the public behavior of SEO Tracking Bundle 2.1. Start
 with the quick guide for a new application, then use the topic guides as
 reference material.
 
@@ -46,6 +46,7 @@ version. Schema changes are intentionally not repeated in later guides.
 
 | Version | Upgrade guide | Release notes |
 |---|---|---|
+| 2.1 | [Upgrade to 2.1](upgrade-2.1.md) | [2.1.0](releases/2.1.0.md) |
 | 2.0 | [Upgrade to 2.0](upgrade-2.0.md) | [2.0.0](releases/2.0.0.md) |
 | 1.7 | [Upgrade to 1.7](upgrade-1.7.md) | [1.7.2](releases/1.7.2.md), [1.7.1](releases/1.7.1.md), [1.7.0](releases/1.7.0.md) |
 | 1.6 | [Upgrade to 1.6](upgrade-1.6.md) | [1.6.0](releases/1.6.0.md) |

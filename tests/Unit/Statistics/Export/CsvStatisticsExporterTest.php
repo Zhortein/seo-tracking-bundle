@@ -31,6 +31,7 @@ final class CsvStatisticsExporterTest extends TestCase
                 'fr',
                 ['version' => 1.0, 'tenant' => 'acme'],
             ),
+            new HitObservation(null, false, false, null, 'https://example.test/b', null, null, null, null, null, null),
         ]));
         $filter = new StatisticsFilter(timezone: new \DateTimeZone('Europe/Paris'));
 
@@ -46,7 +47,8 @@ final class CsvStatisticsExporterTest extends TestCase
         self::assertStringContainsString('"\'=WEBSERVICE(""https://evil.test"")"', $csv);
         self::assertStringContainsString('"été"', $csv);
         self::assertStringContainsString('"{""tenant"":""acme"",""version"":1.0}"', $csv);
-        self::assertSame(2, substr_count($csv, "\n"));
+        self::assertStringEndsWith('"https://example.test/b","","","","","","","{}"'."\n", $csv);
+        self::assertSame(3, substr_count($csv, "\n"));
     }
 
     public function testOptionsControlDelimiterEnclosureLineEndingAndBom(): void

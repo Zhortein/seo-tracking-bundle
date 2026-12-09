@@ -19,7 +19,7 @@ The built-in exporter emits UTF-8 rows with this stable column order:
 11. `language`
 12. `dimensions`
 
-Timestamps use the timezone from `StatisticsFilter` and include microseconds and an explicit UTC offset. Booleans are `true` or `false`; nullable values become empty cells. Dimensions are sorted by key and encoded as JSON with scalar types and float precision preserved.
+Timestamps use the timezone from `StatisticsFilter` and include microseconds and an explicit UTC offset. Booleans are `true` or `false`; nullable values become empty cells. Dimensions are sorted by key and encoded as a JSON object, `{}` when there are none, with scalar types and float precision preserved.
 
 The exporter never adds raw IP addresses, User-Agent values, visitor identifiers or any field absent from `HitObservation`.
 

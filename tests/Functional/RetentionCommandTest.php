@@ -31,8 +31,9 @@ final class RetentionCommandTest extends TestCase
             [$entityManager, $command] = $this->services($kernel);
             $this->createDefaultSchema($entityManager);
 
-            $mixed = $this->pageCall('https://example.test/mixed', 2, '2026-01-01', '2026-07-01');
+            $mixed = $this->pageCall('https://example.test/mixed', 3, '2026-01-01', '2026-07-01');
             $old = $this->hit($mixed, '2026-01-01');
+            $atCutoff = $this->hit($mixed, '2026-06-01');
             $recent = $this->hit($mixed, '2026-07-01');
             $recent->setParentHit($old);
 
@@ -42,7 +43,7 @@ final class RetentionCommandTest extends TestCase
             $undated = $this->pageCall('https://example.test/undated', 1, '2026-03-01', '2026-03-01');
             $undatedHit = $this->hit($undated, null);
 
-            foreach ([$mixed, $emptied, $undated, $old, $recent, $oldOnly, $undatedHit] as $entity) {
+            foreach ([$mixed, $emptied, $undated, $old, $atCutoff, $recent, $oldOnly, $undatedHit] as $entity) {
                 $entityManager->persist($entity);
             }
             $entityManager->flush();
@@ -57,7 +58,7 @@ final class RetentionCommandTest extends TestCase
             ]));
             self::assertStringContainsString('Candidate hits', $dryRun->getDisplay());
             self::assertStringContainsString('Undated hits left unchanged', $dryRun->getDisplay());
-            self::assertSame(4, $entityManager->getRepository(PageCallHit::class)->count([]));
+            self::assertSame(5, $entityManager->getRepository(PageCallHit::class)->count([]));
 
             $apply = new CommandTester($command);
             self::assertSame(Command::SUCCESS, $apply->execute([
@@ -66,17 +67,17 @@ final class RetentionCommandTest extends TestCase
                 '--batch-size' => '1',
             ]));
 
-            self::assertSame(2, $entityManager->getRepository(PageCallHit::class)->count([]));
+            self::assertSame(3, $entityManager->getRepository(PageCallHit::class)->count([]));
             self::assertSame(3, $entityManager->getRepository(PageCall::class)->count([]));
 
             $reloadedMixed = $entityManager->getRepository(PageCall::class)->findOneBy(['url' => 'https://example.test/mixed']);
             $reloadedEmpty = $entityManager->getRepository(PageCall::class)->findOneBy(['url' => 'https://example.test/emptied']);
-            $reloadedRecent = $entityManager->getRepository(PageCallHit::class)->findOneBy(['pageCall' => $reloadedMixed]);
+            $reloadedRecent = $entityManager->getRepository(PageCallHit::class)->findOneBy(['pageCall' => $reloadedMixed], ['calledAt' => 'DESC']);
             self::assertInstanceOf(PageCall::class, $reloadedMixed);
             self::assertInstanceOf(PageCall::class, $reloadedEmpty);
             self::assertInstanceOf(PageCallHit::class, $reloadedRecent);
-            self::assertSame(1, $reloadedMixed->getNbCalls());
-            self::assertEquals(new \DateTimeImmutable('2026-07-01'), $reloadedMixed->getFirstCalledAt());
+            self::assertSame(2, $reloadedMixed->getNbCalls());
+            self::assertEquals(new \DateTimeImmutable('2026-06-01'), $reloadedMixed->getFirstCalledAt());
             self::assertEquals(new \DateTimeImmutable('2026-07-01'), $reloadedMixed->getLastCalledAt());
             self::assertNull($reloadedRecent->getParentHit());
             self::assertSame(0, $reloadedEmpty->getNbCalls());
@@ -87,7 +88,7 @@ final class RetentionCommandTest extends TestCase
                 '--apply' => true,
                 '--before' => '2026-06-01T00:00:00+00:00',
             ]));
-            self::assertSame(2, $entityManager->getRepository(PageCallHit::class)->count([]));
+            self::assertSame(3, $entityManager->getRepository(PageCallHit::class)->count([]));
         } finally {
             $kernel->shutdown();
         }

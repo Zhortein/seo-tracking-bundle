@@ -34,7 +34,7 @@ Rejected requests return HTTP `429` before JSON parsing, consent evaluation or d
 
 ## Keys and trusted proxies
 
-The default `ClientIpTrackingRateLimitKeyResolver` uses Symfony's `Request::getClientIp()` and hashes the result with SHA-256 before giving it to the limiter. Raw IP addresses are therefore not used as limiter keys. Configure Symfony trusted proxies correctly; otherwise the connection address, rather than the original client address, will identify the bucket.
+The default `ClientIpTrackingRateLimitKeyResolver` uses Symfony's `Request::getClientIp()` and hashes the result with HMAC-SHA-256 keyed by `kernel.secret` before giving it to the limiter. Neither the address nor a hash that trying every address would reverse is used as a limiter key. Configure Symfony trusted proxies correctly; otherwise the connection address, rather than the original client address, will identify the bucket.
 
 Requests for which Symfony cannot resolve an address share a hashed `unknown` bucket. Applications that authenticate callers, serve several tenants or require a different partition can replace the resolver:
 

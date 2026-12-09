@@ -16,13 +16,17 @@ final class TrackingDimensionNormalizerTest extends TestCase
             'plan' => 'professional',
             'authenticated' => true,
             'score' => 4.5,
+            'ratio' => 2.0,
             'category_id' => 12,
+            'reference' => 1.0E15,
         ]);
 
         self::assertSame([
             'authenticated' => true,
             'category_id' => 12,
             'plan' => 'professional',
+            'ratio' => 2,
+            'reference' => 1000000000000000,
             'score' => 4.5,
         ], $dimensions);
         self::assertNull((new TrackingDimensionNormalizer())->normalize(null));
@@ -45,6 +49,8 @@ final class TrackingDimensionNormalizerTest extends TestCase
         yield 'not an object' => ['tenant'];
         yield 'numeric key' => [['tenant']];
         yield 'invalid key' => [['tenant id' => 12]];
+        yield 'key not starting with a letter' => [['_tenant' => 12]];
+        yield 'key longer than 64 characters' => [['a'.str_repeat('b', 64) => 12]];
         yield 'nested object' => [['tenant' => ['id' => 12]]];
         yield 'null value' => [['tenant' => null]];
         yield 'blank value' => [['tenant' => '  ']];

@@ -1,8 +1,8 @@
 # Bot classification
 
-Bot detection is heuristic. It describes the request's User-Agent; it does not identify a person, a device or a unique visitor.
+Bot detection is heuristic. It describes the request's identification headers; it does not identify a person, a device or a unique visitor.
 
-The built-in classifier deliberately uses a conservative list of common patterns and returns a typed `BotClassification`:
+The built-in classifier names common search, social preview and monitoring robots, and leaves every other crawler to [jaybizzle/crawler-detect](https://github.com/JayBizzle/Crawler-Detect), a maintained list of crawlers. It reads the User-Agent and, for the tracked request, the other headers a crawler may name itself in, such as `From`. It returns a typed `BotClassification`:
 
 - `bot`: the boolean persisted by the existing `PageCall` and `PageCallHit` mappings;
 - `classifier`: the service or strategy that made the decision;
@@ -52,4 +52,4 @@ New integrations should implement `BotClassifierInterface`. Existing integration
 
 The new classification metadata is not stored by the bundle. The User-Agent itself continues to be truncated to 512 characters and stored on the hit as before. Applications that export classifications or User-Agent values remain responsible for retention, access control and privacy documentation.
 
-Classification rules become stale as crawlers change their identifiers. Decorate or replace the service when an application needs a maintained commercial detector, allow-list, deny-list or tenant-specific policy.
+Crawler lists follow crawlers through updates of `jaybizzle/crawler-detect`. Decorate or replace the service when an application needs a commercial detector, allow-list, deny-list or tenant-specific policy.

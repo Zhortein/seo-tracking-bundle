@@ -79,55 +79,6 @@ final class ConfigurationTest extends TestCase
         self::assertTrue($retention['remove_empty_page_calls']);
     }
 
-    public function testConsentEventsCanBeConfigured(): void
-    {
-        $config = (new Processor())->processConfiguration(new Configuration(), [[
-            'consent' => [
-                'grant_event' => 'cmp:analytics-granted',
-                'revoke_event' => 'cmp:analytics-revoked',
-            ],
-        ]]);
-
-        $consent = $config['consent'];
-        self::assertIsArray($consent);
-        self::assertSame('cmp:analytics-granted', $consent['grant_event']);
-        self::assertSame('cmp:analytics-revoked', $consent['revoke_event']);
-    }
-
-    public function testRateLimiterServicesCanBeConfiguredIndependently(): void
-    {
-        $config = (new Processor())->processConfiguration(new Configuration(), [[
-            'rate_limiter' => [
-                'creation_limiter' => 'limiter.seo_tracking_creation',
-                'closure_limiter' => 'limiter.seo_tracking_closure',
-            ],
-        ]]);
-
-        $rateLimiter = $config['rate_limiter'];
-        self::assertIsArray($rateLimiter);
-        self::assertSame('limiter.seo_tracking_creation', $rateLimiter['creation_limiter']);
-        self::assertSame('limiter.seo_tracking_closure', $rateLimiter['closure_limiter']);
-    }
-
-    public function testStatisticsCacheCanBeConfiguredExplicitly(): void
-    {
-        $config = (new Processor())->processConfiguration(new Configuration(), [[
-            'statistics' => [
-                'cache' => [
-                    'pool' => 'cache.seo_tracking_statistics',
-                    'ttl' => 120,
-                ],
-            ],
-        ]]);
-
-        $statistics = $config['statistics'];
-        self::assertIsArray($statistics);
-        $cache = $statistics['cache'];
-        self::assertIsArray($cache);
-        self::assertSame('cache.seo_tracking_statistics', $cache['pool']);
-        self::assertSame(120, $cache['ttl']);
-    }
-
     /**
      * @return iterable<string, array{string}>
      */

@@ -9,8 +9,12 @@ use Doctrine\ORM\Tools\SchemaTool;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
+use Zhortein\SeoTrackingBundle\DataLifecycle\Retention\HitRetentionPurgerInterface;
+use Zhortein\SeoTrackingBundle\DataLifecycle\Retention\RetentionPurgeOptions;
 use Zhortein\SeoTrackingBundle\Entity\PageCall;
 use Zhortein\SeoTrackingBundle\Entity\PageCallHit;
+use Zhortein\SeoTrackingBundle\Journey\Filter\JourneyFilter;
+use Zhortein\SeoTrackingBundle\Journey\JourneyProviderInterface;
 use Zhortein\SeoTrackingBundle\Statistics\Export\CsvStatisticsExporterInterface;
 use Zhortein\SeoTrackingBundle\Statistics\Filter\StatisticsFilter;
 use Zhortein\SeoTrackingBundle\Statistics\Pagination\ObservationBrowserInterface;
@@ -51,6 +55,7 @@ final class StatisticsProviderTest extends TestCase
                 'article',
                 12,
                 ['tenant' => 'acme', 'plan' => 'pro', 'version' => 1],
+                'search.example',
             );
             $this->persistHit(
                 $entityManager,
@@ -60,6 +65,8 @@ final class StatisticsProviderTest extends TestCase
                 'article',
                 18,
                 ['tenant' => 'acme', 'plan' => 'free', 'version' => '1'],
+                // An address rather than a host, such as the tracked page stored by earlier versions.
+                'https://example.test/human-article-other-tenant',
             );
             $this->persistHit(
                 $entityManager,
@@ -88,6 +95,10 @@ final class StatisticsProviderTest extends TestCase
             self::assertSame(['plan', 'tenant', 'version'], array_column($report->dimensions, 'name'));
             self::assertSame('pro', $report->dimensions[0]->values[0]->value);
             self::assertSame('integer', $report->dimensions[2]->values[0]->type);
+            self::assertSame(['search.example'], array_column($provider->report()->referrers, 'label'));
+            self::assertSame(2, $provider->report(new StatisticsFilter(bot: false))->summary->pageCalls);
+            self::assertSame(1, $provider->report(new StatisticsFilter(pageType: 'home'))->summary->pageCalls);
+            self::assertSame(1, $provider->report(new StatisticsFilter(new \DateTimeImmutable('2026-07-11 00:00:00 UTC')))->summary->pageCalls);
 
             $page = $browser->page(
                 new StatisticsFilter(
@@ -122,6 +133,45 @@ final class StatisticsProviderTest extends TestCase
         }
     }
 
+    #[RunInSeparateProcess]
+    public function testPeriodBoundsAreInstantsWhateverTheDefaultTimezone(): void
+    {
+        date_default_timezone_set('Europe/Paris');
+        $kernel = new TestKernel('test', true);
+        $kernel->boot();
+
+        try {
+            $container = $kernel->getContainer()->get('test.service_container');
+            self::assertInstanceOf(ContainerInterface::class, $container);
+            $entityManager = $container->get(EntityManagerInterface::class);
+            $provider = $container->get(StatisticsProviderInterface::class);
+            $journeys = $container->get(JourneyProviderInterface::class);
+            $purger = $container->get(HitRetentionPurgerInterface::class);
+            self::assertInstanceOf(EntityManagerInterface::class, $entityManager);
+            self::assertInstanceOf(StatisticsProviderInterface::class, $provider);
+            self::assertInstanceOf(JourneyProviderInterface::class, $journeys);
+            self::assertInstanceOf(HitRetentionPurgerInterface::class, $purger);
+
+            (new SchemaTool($entityManager))->createSchema([
+                $entityManager->getClassMetadata(PageCall::class),
+                $entityManager->getClassMetadata(PageCallHit::class),
+            ]);
+            // Hits are written at the current time of the default timezone, as the tracking endpoint does.
+            $this->persistHit($entityManager, 'noon', new \DateTimeImmutable('2026-07-10 12:00:00'), false, 'article', 5, []);
+            $entityManager->flush();
+
+            $from = new \DateTimeImmutable('2026-07-10 09:59:00 UTC');
+            $to = new \DateTimeImmutable('2026-07-10 10:01:00 UTC');
+
+            self::assertSame(1, $provider->report(new StatisticsFilter($from, $to))->summary->pageCalls);
+            self::assertSame(1, $journeys->report(new JourneyFilter($from, $to))->summary->observedHits);
+            self::assertSame(0, $purger->purge(new RetentionPurgeOptions($from))->candidateHits);
+            self::assertSame(1, $purger->purge(new RetentionPurgeOptions($to))->candidateHits);
+        } finally {
+            $kernel->shutdown();
+        }
+    }
+
     /**
      * @param array<string, string|int|float|bool> $dimensions
      */
@@ -133,6 +183,7 @@ final class StatisticsProviderTest extends TestCase
         string $pageType,
         int $duration,
         array $dimensions,
+        ?string $referrer = null,
     ): void {
         $pageCall = (new PageCall())
             ->setUrl('https://example.test/'.$slug)
@@ -148,6 +199,7 @@ final class StatisticsProviderTest extends TestCase
             ->setPageType($pageType)
             ->setLanguage('en')
             ->setDimensions($dimensions)
+            ->setReferrer($referrer)
             ->setBot($bot);
 
         $entityManager->persist($pageCall);

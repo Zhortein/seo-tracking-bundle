@@ -15,6 +15,7 @@ presentation.
   back-forward cache navigation, counting a tab shown again only once;
 - canonical URL and UTM grouping with portable behavior on supported
   databases;
+- the host of the other site a visit comes from, never its path or query;
 - IPv4 and IPv6 anonymization with configurable prefixes;
 - optional consent gates, endpoint rate limiting and invalid-request
   reporting;
@@ -28,7 +29,7 @@ presentation.
 
 The bundle deliberately does not claim unique visitors, devices or stable
 sessions. It creates no tracking cookie or persistent visitor identifier.
-Collected URLs, User-Agent values, anonymized network data and
+Collected URLs, referring hosts, User-Agent values, anonymized network data and
 application-defined dimensions can still require a legal basis, access
 controls, retention rules and privacy information in the host application.
 
@@ -135,17 +136,16 @@ Start with the [documentation index](docs/index.md).
 
 ## Upgrading
 
-The latest release is 2.0:
+The latest release is 2.1:
 
 ```bash
-composer require zhortein/seo-tracking-bundle:^2.0
+composer require zhortein/seo-tracking-bundle:^2.1
 php bin/console asset-map:compile
 ```
 
-Version 2.0 requires PHP 8.6 and Symfony 8.2, and no Doctrine migration.
-Applications upgrading from an older release must still apply the schema
-changes introduced in 1.3 and 1.6 where applicable. Follow the
-[2.0 upgrade and rollback guide](docs/upgrade-2.0.md) and the
+Version 2.1 requires no Doctrine migration. Applications upgrading from an
+older release must still apply the schema changes introduced in 1.3 and 1.6
+where applicable. Follow the [2.1 upgrade guide](docs/upgrade-2.1.md) and the
 [changelog](CHANGELOG.md).
 
 ## Contributing

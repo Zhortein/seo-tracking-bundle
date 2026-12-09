@@ -23,6 +23,7 @@ statistics:
     utm_media: 'UTM media'
     page_types: 'Page types'
     languages: 'Languages'
+    referrers: 'Referring sites'
     custom_dimensions: 'Custom dimensions'
     dimension: 'Dimension: %name%'
     hit_count: '%count% hits'
