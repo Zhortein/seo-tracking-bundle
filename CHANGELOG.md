@@ -13,6 +13,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Recorded the host of the other site a visit comes from, ranked in
   `StatisticsReport::$referrers` and both themes.
 
+### Changed
+
+- Classified generic crawlers with `jaybizzle/crawler-detect`, which keeps
+  phones such as CUBOT human and also reads headers such as `From`.
+  Command-line clients and headless browsers now count as robots.
+
 ### Fixed
 
 - Stored where the visitor came from in `referrer`, which held the tracked

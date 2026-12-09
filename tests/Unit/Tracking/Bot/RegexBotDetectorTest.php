@@ -6,6 +6,8 @@ namespace Zhortein\SeoTrackingBundle\Tests\Unit\Tracking\Bot;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\RequestStack;
 use Zhortein\SeoTrackingBundle\Tracking\Bot\RegexBotDetector;
 
 final class RegexBotDetectorTest extends TestCase
@@ -20,6 +22,7 @@ final class RegexBotDetectorTest extends TestCase
         yield 'whitespace' => ['  '];
         yield 'malformed bytes' => ["\0\1\2"];
         yield 'browser' => ['Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/150.0'];
+        yield 'phone whose model contains "bot"' => ['Mozilla/5.0 (Linux; Android 12; CUBOT KingKong 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36'];
     }
 
     #[DataProvider('humanUserAgents')]
@@ -60,6 +63,11 @@ final class RegexBotDetectorTest extends TestCase
             'crawler',
             'generic-crawler',
         ];
+        yield 'command-line client' => [
+            'curl/8.4.0',
+            'crawler',
+            'generic-crawler',
+        ];
     }
 
     #[DataProvider('robotUserAgents')]
@@ -76,5 +84,17 @@ final class RegexBotDetectorTest extends TestCase
         self::assertSame('regex-default', $classification->classifier);
         self::assertSame($expectedCategory, $classification->category);
         self::assertSame($expectedIdentifier, $classification->identifier);
+    }
+
+    public function testACrawlerNamedInAnotherHeaderOfTheRequestIsFound(): void
+    {
+        $browser = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36';
+        $requestStack = new RequestStack();
+        $requestStack->push(new Request(server: ['HTTP_USER_AGENT' => $browser, 'HTTP_FROM' => 'googlebot(at)googlebot.com']));
+
+        $classification = (new RegexBotDetector($requestStack))->classify($browser);
+
+        self::assertTrue($classification->bot);
+        self::assertSame('search_engine', $classification->category);
     }
 }
