@@ -8,7 +8,7 @@ use Jaybizzle\CrawlerDetect\CrawlerDetect;
 use Symfony\Component\HttpFoundation\RequestStack;
 
 /**
- * Names the robot families it knows and leaves other crawlers to jaybizzle/crawler-detect.
+ * Classifies a request as human or as a robot of a known family.
  */
 final readonly class RegexBotDetector implements BotClassifierInterface, BotDetectorInterface
 {
@@ -73,7 +73,7 @@ final readonly class RegexBotDetector implements BotClassifierInterface, BotDete
             return $request->headers->all() + $headers;
         }
 
-        // A list of headers is always given: crawler-detect reads $_SERVER without one.
+        // Without headers, the detector would classify the User-Agent of $_SERVER instead of this one.
         return $headers;
     }
 }

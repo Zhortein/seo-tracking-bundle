@@ -2,7 +2,7 @@
 
 Bot detection is heuristic. It describes the request's identification headers; it does not identify a person, a device or a unique visitor.
 
-The built-in classifier names common search, social preview and monitoring robots, and leaves every other crawler to [jaybizzle/crawler-detect](https://github.com/JayBizzle/Crawler-Detect), a maintained list whose exclusions keep devices such as CUBOT phones human. It reads the User-Agent and, for the tracked request, the other headers a crawler may name itself in, such as `From`. It returns a typed `BotClassification`:
+The built-in classifier names common search, social preview and monitoring robots, and leaves every other crawler to [jaybizzle/crawler-detect](https://github.com/JayBizzle/Crawler-Detect), a maintained list of crawlers. It reads the User-Agent and, for the tracked request, the other headers a crawler may name itself in, such as `From`. It returns a typed `BotClassification`:
 
 - `bot`: the boolean persisted by the existing `PageCall` and `PageCallHit` mappings;
 - `classifier`: the service or strategy that made the decision;
