@@ -19,6 +19,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   whole.
 - Treated a hit identifier the database refuses as unknown instead of failing
   with an error 500.
+- Kept the next page view unlinked after a revocation during the tracking
+  request.
+- Recorded the page view in a browser that refuses session storage.
 
 ---
 

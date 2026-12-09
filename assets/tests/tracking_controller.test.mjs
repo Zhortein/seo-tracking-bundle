@@ -36,6 +36,7 @@ function createHarness({
     consentGranted = true,
     deferredTrack = false,
     sendBeacon = true,
+    storageRefused = false,
 } = {}) {
     const documentTarget = new FakeEventTarget();
     const windowTarget = new FakeEventTarget();
@@ -69,11 +70,16 @@ function createHarness({
             }
             : undefined,
     };
-    const sessionStorage = {
-        getItem: (key) => storage.get(key) ?? null,
-        setItem: (key, value) => storage.set(key, String(value)),
-        removeItem: (key) => storage.delete(key),
+    const refuse = () => {
+        throw new Error('The operation is insecure.');
     };
+    const sessionStorage = storageRefused
+        ? { getItem: refuse, setItem: refuse, removeItem: refuse }
+        : {
+            getItem: (key) => storage.get(key) ?? null,
+            setItem: (key, value) => storage.set(key, String(value)),
+            removeItem: (key) => storage.delete(key),
+        };
     const fetch = (url, options) => {
         fetchCalls.push({ url, options });
 
@@ -286,3 +292,40 @@ test('pending consent blocks tracking until grant and revocation closes the acti
     assert.equal(harness.document.listenerCount('seo-tracking:consent-granted'), 0);
     assert.equal(harness.document.listenerCount('seo-tracking:consent-revoked'), 0);
 });
+
+test('a revocation, even during the tracking request, leaves no link to the next flow', async () => {
+    const harness = createHarness({ deferredTrack: true });
+
+    harness.controller.connect();
+    harness.document.dispatch('seo-tracking:consent-revoked');
+    harness.resolveDeferredTrack();
+    await harness.controller.trackPromise;
+    harness.document.dispatch('seo-tracking:consent-granted');
+    await harness.controller.trackPromise;
+    harness.document.dispatch('seo-tracking:consent-revoked');
+    harness.document.dispatch('seo-tracking:consent-granted');
+    await harness.controller.trackPromise;
+
+    const trackingCalls = harness.fetchCalls.filter((call) => !call.options.keepalive);
+    assert.equal(harness.beaconCalls.length, 2);
+    assert.deepEqual(trackingCalls.map((call) => JSON.parse(call.options.body).parentHitId), [null, null, null]);
+
+    const regranted = createHarness({ deferredTrack: true });
+    regranted.controller.connect();
+    regranted.document.dispatch('seo-tracking:consent-revoked');
+    regranted.document.dispatch('seo-tracking:consent-granted');
+    regranted.resolveDeferredTrack();
+    await regranted.controller.trackPromise;
+    assert.equal(regranted.sessionStorage.getItem('page-call-hit-id'), null);
+});
+
+test('a browser refusing session storage still records the page view', async () => {
+    const harness = createHarness({ storageRefused: true });
+
+    harness.controller.connect();
+    await harness.controller.trackPromise;
+
+    assert.equal(harness.fetchCalls.length, 1);
+    assert.equal(JSON.parse(harness.fetchCalls[0].options.body).parentHitId, null);
+});
+

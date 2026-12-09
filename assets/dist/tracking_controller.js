@@ -27,6 +27,7 @@ export default class extends Controller {
     listenersAttached = false;
     trackPromise = null;
     closedHitIds = new Set();
+    revocations = 0;
     trackingAllowed = true;
     attachedConsentGrantEvent = null;
     attachedConsentRevokeEvent = null;
@@ -112,7 +113,8 @@ export default class extends Controller {
 
         this.closeRequested = false;
         const params = new URLSearchParams(window.location.search);
-        const previousHitId = sessionStorage.getItem(HIT_STORAGE_KEY);
+        const previousHitId = this.useSessionState((storage) => storage.getItem(HIT_STORAGE_KEY), 'read');
+        const revocations = this.revocations;
         const payload = {
             url,
             canonicalUrl: this.resolveCanonicalUrl(),
@@ -157,7 +159,10 @@ export default class extends Controller {
 
                 this.activeHitId = String(data.hitId);
                 this.lastTrackedUrl = url;
-                sessionStorage.setItem(HIT_STORAGE_KEY, this.activeHitId);
+                // A revocation during the request keeps the next flow unlinked, even after a new grant.
+                if (revocations === this.revocations) {
+                    this.useSessionState((storage) => storage.setItem(HIT_STORAGE_KEY, this.activeHitId), 'save');
+                }
 
                 if (this.closeRequested || !this.connected) {
                     this.closeCurrentHit();
@@ -187,10 +192,17 @@ export default class extends Controller {
     }
 
     clearStoredParentHit() {
+        this.useSessionState((storage) => storage.removeItem(HIT_STORAGE_KEY), 'clear');
+    }
+
+    // A browser blocking site data refuses session storage, which only links page views.
+    useSessionState(operation, action) {
         try {
-            sessionStorage.removeItem(HIT_STORAGE_KEY);
+            return operation(sessionStorage);
         } catch (error) {
-            console.warn('SEO tracking could not clear its session state.', error);
+            console.warn(`SEO tracking could not ${action} its session state.`, error);
+
+            return null;
         }
     }
 
@@ -276,6 +288,7 @@ export default class extends Controller {
     };
 
     onConsentRevoked = () => {
+        ++this.revocations;
         this.trackingAllowed = false;
         this.consentGrantedValue = false;
         this.closeCurrentHit();
