@@ -36,6 +36,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Recorded the page view in a browser that refuses session storage.
 - Stored a whole float dimension such as `1.0` as the integer the browser
   sends anyway, so that a filter on `1.0` finds it.
+- Drew the bars of the Bootstrap 5 theme in SVG instead of style attributes,
+  which a strict Content-Security-Policy blocked.
 - Exported a hit without dimensions as the JSON object `{}`, not the array
   `[]`.
 - Removed the controller's route attributes, which gave an application

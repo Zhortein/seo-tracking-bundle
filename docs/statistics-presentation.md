@@ -35,7 +35,7 @@ zhortein_seo_tracking:
 
 The `html5` template emits semantic sections, description lists, ordered rankings, native `<progress>` elements, `<time>` values and a complete trend table. It does not load a stylesheet, script, web component or remote asset. Applications can style its elements and `data-seo-tracking-statistics` hook normally.
 
-The Bootstrap template only emits Bootstrap 5 class names and inline proportional dimensions. It still does not install Bootstrap or JavaScript.
+The Bootstrap template only emits Bootstrap 5 class names and draws its proportional bars in SVG, without style attributes that a strict Content-Security-Policy would block. It still does not install Bootstrap or JavaScript.
 
 ## Visual and tabular data
 

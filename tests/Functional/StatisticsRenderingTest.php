@@ -69,6 +69,8 @@ final class StatisticsRenderingTest extends TestCase
             self::assertStringContainsString('2026-07-10', $html);
             self::assertStringContainsString('<figure', $html);
             self::assertStringContainsString('role="progressbar"', $html);
+            // A strict Content-Security-Policy blocks style attributes.
+            self::assertStringNotContainsString(' style=', $html);
             self::assertStringContainsString('Daily page-call evolution data', $html);
             self::assertStringContainsString('Dimension: tenant', $html);
             self::assertStringContainsString('acme', $html);
