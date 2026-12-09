@@ -11,14 +11,25 @@ use Zhortein\SeoTrackingBundle\Tracking\Request\TrackingPayloadFactory;
 
 final class TrackingPayloadFactoryTest extends TestCase
 {
-    public function testATitleLongerThanItsColumnIsShortened(): void
+    #[DataProvider('longPageValues')]
+    public function testAPageValueLongerThanItsColumnIsShortened(string $field, string $value, string $property, int $length): void
     {
-        $payload = (new TrackingPayloadFactory())->fromRequest(new Request(content: json_encode([
-            'url' => 'https://example.test/current',
-            'title' => str_repeat('é', 300),
-        ], JSON_THROW_ON_ERROR)));
+        $payload = (new TrackingPayloadFactory())->fromRequest(new Request(content: json_encode(
+            ['url' => 'https://example.test/current', $field => $value],
+            JSON_THROW_ON_ERROR,
+        )));
 
-        self::assertSame(str_repeat('é', 255), $payload->title);
+        self::assertSame(mb_substr($value, 0, $length), $payload->{$property});
+    }
+
+    /**
+     * @return iterable<string, array{string, string, string, int}>
+     */
+    public static function longPageValues(): iterable
+    {
+        yield 'title' => ['title', str_repeat('é', 300), 'title', 255];
+        yield 'UTM value' => ['content', str_repeat('c', 300), 'content', 255];
+        yield 'address' => ['url', 'https://example.test/?q='.str_repeat('q', 2100), 'url', 2048];
     }
 
     #[DataProvider('longLanguages')]
@@ -86,7 +97,6 @@ final class TrackingPayloadFactoryTest extends TestCase
         yield 'relative URL' => ['{"url":"/relative"}'];
         yield 'invalid screen' => ['{"url":"https://example.test","screen":"wide"}'];
         yield 'negative screen width' => ['{"url":"https://example.test","screen":{"width":-1}}'];
-        yield 'URL longer than its column' => ['{"url":"https://example.test/'.str_repeat('a', 2029).'"}'];
         yield 'invalid optional type' => ['{"url":"https://example.test","campaign":12}'];
         yield 'nested dimensions' => ['{"url":"https://example.test","dimensions":{"tenant":{"id":12}}}'];
         yield 'dimension list' => ['{"url":"https://example.test","dimensions":["tenant"]}'];

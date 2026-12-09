@@ -49,11 +49,11 @@ final readonly class TrackingPayloadFactory
             $canonicalUrl,
             $this->optionalString($data, 'route', 255),
             $routeArgs,
-            $this->optionalString($data, 'campaign', 255),
-            $this->optionalString($data, 'medium', 255),
-            $this->optionalString($data, 'source', 255),
-            $this->optionalString($data, 'term', 255),
-            $this->optionalString($data, 'content', 255),
+            $this->shortenedString($data, 'campaign', 255),
+            $this->shortenedString($data, 'medium', 255),
+            $this->shortenedString($data, 'source', 255),
+            $this->shortenedString($data, 'term', 255),
+            $this->shortenedString($data, 'content', 255),
             $this->language($data),
             $this->optionalPositiveInt($screen, 'width'),
             $this->optionalPositiveInt($screen, 'height'),
@@ -112,7 +112,7 @@ final readonly class TrackingPayloadFactory
      */
     private function optionalUrl(array $data, string $key): ?string
     {
-        $url = $this->optionalString($data, $key, 2048);
+        $url = $this->shortenedString($data, $key, 2048);
         if (null === $url) {
             return null;
         }

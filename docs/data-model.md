@@ -21,7 +21,7 @@ when UTM values are null. The default entity stores:
 | `canonicalUrl` | Explicit canonical URL when one was supplied. |
 | `groupingKey` | Portable functional grouping hash. |
 | `route`, `routeArgs` | Symfony route context rendered by the Twig helper. |
-| `campaign`, `medium`, `source`, `term`, `content` | UTM context. |
+| `campaign`, `medium`, `source`, `term`, `content` | UTM context, each shortened to 255 characters. |
 | `nbCalls` | Aggregate hit count for the group. |
 | `firstCalledAt`, `lastCalledAt` | First and most recent call timestamps. |
 | `bot` | Heuristic robot result used in grouping. |
@@ -39,7 +39,7 @@ ad-hoc SQL update.
 | Field | Meaning |
 |---|---|
 | `pageCall` | Owning aggregate. |
-| `url` | URL observed in the browser, including a non-canonical variant. |
+| `url` | URL observed in the browser, including a non-canonical variant, shortened to 2048 characters like the canonical URL. |
 | `referrer` | Host of the other site the visitor came from, lowercase and without `www.`, never a path or a query. See [where a visit comes from](#where-a-visit-comes-from). |
 | `userAgent` | Raw User-Agent truncated to 512 characters. |
 | `anonymizedIp` | Masked IPv4 or IPv6 address. |
