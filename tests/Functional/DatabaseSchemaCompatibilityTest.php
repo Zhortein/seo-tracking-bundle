@@ -125,6 +125,17 @@ final class DatabaseSchemaCompatibilityTest extends TestCase
             $remainingPageCall = $entityManager->getRepository(PageCall::class)->findOneBy([]);
             self::assertInstanceOf(PageCall::class, $remainingPageCall);
             self::assertSame(2, $remainingPageCall->getNbCalls());
+
+            foreach (['abc', '2147483648', PHP_INT_MAX] as $impossibleHitId) {
+                $request = new Request(content: json_encode(['hitId' => $impossibleHitId], JSON_THROW_ON_ERROR));
+                self::assertSame(404, $controller->exit($request, $entityManager, $dispatcher)->getStatusCode());
+            }
+            $orphan = $controller->track(
+                new Request(content: '{"url":"https://example.test/database","parentHitId":"abc"}'),
+                $entityManager,
+                $dispatcher,
+            );
+            self::assertSame(200, $orphan->getStatusCode(), (string) $orphan->getContent());
         } finally {
             if ($schemaTool instanceof SchemaTool && [] !== $metadata) {
                 $schemaTool->dropSchema($metadata);

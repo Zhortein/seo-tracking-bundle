@@ -13,6 +13,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Ranked numeric labels such as `utm_campaign=2026`, which made the whole
   report fail.
 - Compared period bounds as instants whatever PHP's default timezone.
+- Treated a hit identifier the database refuses as unknown instead of failing
+  with an error 500.
 
 ---
 

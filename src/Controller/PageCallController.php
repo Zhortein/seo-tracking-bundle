@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Zhortein\SeoTrackingBundle\Controller;
 
+use Doctrine\DBAL\Exception\DriverException;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -114,8 +115,8 @@ class PageCallController extends AbstractController
         );
 
         if (null !== $payload->parentHitId) {
-            $parentHit = $em->getRepository($this->pageCallHitClass)->find($payload->parentHitId);
-            if ($parentHit instanceof PageCallHitInterface) {
+            $parentHit = $this->findHit($em, $payload->parentHitId);
+            if (null !== $parentHit) {
                 $this->entityAccessor->setParentHit($hit, $parentHit);
             }
         }
@@ -165,8 +166,8 @@ class PageCallController extends AbstractController
             return new JsonResponse(['error' => 'Missing or invalid hitId'], JsonResponse::HTTP_BAD_REQUEST);
         }
 
-        $hit = $em->getRepository($this->pageCallHitClass)->find($data['hitId']);
-        if (!$hit instanceof PageCallHitInterface) {
+        $hit = $this->findHit($em, $data['hitId']);
+        if (null === $hit) {
             $this->reportInvalidEvent($request, TrackingEndpoint::CLOSURE, InvalidTrackingEventReason::UNKNOWN_HIT);
 
             return new JsonResponse(['error' => 'Unknown hit'], JsonResponse::HTTP_NOT_FOUND);
@@ -204,6 +205,22 @@ class PageCallController extends AbstractController
             ];
 
         return $em->getRepository($this->pageCallClass)->findOneBy($criteria);
+    }
+
+    private function findHit(EntityManagerInterface $em, int|string $id): ?PageCallHitInterface
+    {
+        try {
+            $hit = $em->getRepository($this->pageCallHitClass)->find($id);
+        } catch (DriverException $exception) {
+            // SQLSTATE class 22: the identifier column cannot hold this value, so no hit has it.
+            if (!str_starts_with((string) $exception->getSQLState(), '22')) {
+                throw $exception;
+            }
+
+            return null;
+        }
+
+        return $hit instanceof PageCallHitInterface ? $hit : null;
     }
 
     private function truncate(?string $value, int $length): ?string
