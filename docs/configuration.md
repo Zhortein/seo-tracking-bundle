@@ -34,7 +34,7 @@ zhortein_seo_tracking:
             ttl: 0
 
     retention:
-        days: null
+        # days: unset by default, so no policy cutoff
         batch_size: 500
         remove_empty_page_calls: false
 
@@ -123,7 +123,7 @@ DTOs yourself. See [statistics presentation](statistics-presentation.md).
 
 | Option | Default | Validation and behavior |
 |---|---|---|
-| `retention.days` | `null` | `null` disables the policy cutoff; otherwise integer ≥ 1. |
+| `retention.days` | unset | Unset disables the policy cutoff; otherwise integer ≥ 1. |
 | `retention.batch_size` | `500` | Integer ≥ 1. |
 | `retention.remove_empty_page_calls` | `false` | Whether the applied purge removes aggregates emptied by that purge. |
 
