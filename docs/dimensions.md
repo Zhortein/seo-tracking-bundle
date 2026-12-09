@@ -40,7 +40,7 @@ The tracking endpoint validates direct JavaScript requests independently; render
 
 - at most 20 entries;
 - keys start with an ASCII letter and contain at most 64 letters, digits, dots, underscores or hyphens;
-- values are strings, integers, finite floats or booleans, a whole float such as `2.0` being stored as the integer `2`;
+- values are strings, integers, finite floats or booleans, a whole float such as `2.0` being stored as the integer `2` that a browser sends for it;
 - strings contain at most 255 characters and cannot be blank;
 - nested objects, lists and `null` values are rejected;
 - the normalized JSON object cannot exceed 4096 bytes;

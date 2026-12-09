@@ -21,7 +21,7 @@ when UTM values are null. The default entity stores:
 | `canonicalUrl` | Explicit canonical URL when one was supplied. |
 | `groupingKey` | Portable functional grouping hash. |
 | `route`, `routeArgs` | Symfony route context rendered by the Twig helper. |
-| `campaign`, `medium`, `source`, `term`, `content` | UTM context, each shortened to 255 characters. |
+| `campaign`, `medium`, `source`, `term`, `content` | UTM context. |
 | `nbCalls` | Aggregate hit count for the group. |
 | `firstCalledAt`, `lastCalledAt` | First and most recent call timestamps. |
 | `bot` | Heuristic robot result used in grouping. |
@@ -39,19 +39,23 @@ ad-hoc SQL update.
 | Field | Meaning |
 |---|---|
 | `pageCall` | Owning aggregate. |
-| `url` | URL observed in the browser, including a non-canonical variant, shortened to 2048 characters like the canonical URL. |
+| `url` | URL observed in the browser, including a non-canonical variant. |
 | `referrer` | Host of the other site the visitor came from, lowercase and without `www.`, never a path or a query. See [where a visit comes from](#where-a-visit-comes-from). |
 | `userAgent` | Raw User-Agent truncated to 512 characters. |
 | `anonymizedIp` | Masked IPv4 or IPv6 address. |
 | `calledAt`, `exitedAt` | Entry and optional exit instants, written at the time of PHP's default timezone, in a column with or without timezone. |
 | `durationSeconds` | Calculated duration when a hit is closed; reports retain only non-negative samples. |
-| `language` | Browser language supplied by JavaScript, shortened to 10 characters as RFC 4647 lookup does. |
+| `language` | Browser language supplied by JavaScript. |
 | `screenWidth`, `screenHeight` | Browser screen dimensions when available. |
 | `parentHit` | Previous hit identifier from the current browser session storage. |
 | `delaySincePreviousHit` | Delay from the known parent call. |
 | `bot` | Heuristic robot result for the hit. |
-| `pageTitle`, `pageType` | Browser title, shortened to 255 characters, and application-defined generic type. |
+| `pageTitle`, `pageType` | Browser title and application-defined generic type. |
 | `dimensions` | Nullable, bounded scalar JSON object supplied by the application. |
+
+A value read from the page that exceeds its column (address, title, UTM value)
+is shortened rather than losing the page view, and a language keeps whole
+subtags as RFC 4647 lookup does (`ca-ES` for `ca-ES-valencia`).
 
 The bundle does not create a visitor, device or session entity. `parentHit`
 links only a best-effort sequence in the current browser session storage and
