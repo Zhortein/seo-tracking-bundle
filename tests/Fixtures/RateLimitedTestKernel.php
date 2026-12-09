@@ -23,7 +23,7 @@ final class RateLimitedTestKernel extends TestKernel
                 ],
                 'seo_tracking_closure' => [
                     'policy' => 'fixed_window',
-                    'limit' => 1,
+                    'limit' => 2,
                     'interval' => '1 hour',
                 ],
             ],

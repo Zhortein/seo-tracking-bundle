@@ -34,5 +34,6 @@ final class IpAnonymizerTest extends TestCase
 
         self::assertSame('203.0.0.0', $anonymizer->anonymize('203.0.113.87'));
         self::assertSame('2001:db8:1234::', $anonymizer->anonymize('2001:db8:1234:5678::1'));
+        self::assertSame('203.0.112.0', (new IpAnonymizer(20))->anonymize('203.0.113.87'));
     }
 }

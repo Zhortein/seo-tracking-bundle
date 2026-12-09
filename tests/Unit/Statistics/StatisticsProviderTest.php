@@ -130,6 +130,37 @@ final class StatisticsProviderTest extends TestCase
         self::assertSame('404', $report->pageTypes[0]->label);
     }
 
+    public function testDurationsComeFromClosedHitsWithANonNegativeDuration(): void
+    {
+        $dataSource = new class implements StatisticsDataSourceInterface {
+            public function observations(StatisticsFilter $filter): iterable
+            {
+                foreach ([[true, 10], [true, 20], [true, 40], [true, 50], [true, -5], [false, 99]] as [$closed, $duration]) {
+                    yield new HitObservation(null, false, $closed, $duration, '/', null, null, null, null, null, null);
+                }
+            }
+        };
+
+        $summary = (new StatisticsProvider($dataSource))->report()->summary;
+
+        self::assertSame(4, $summary->durationSamples);
+        self::assertSame(30.0, $summary->averageDurationSeconds);
+        self::assertSame(30.0, $summary->medianDurationSeconds);
+    }
+
+    public function testRankingLimitCannotExceedOneHundred(): void
+    {
+        $dataSource = new class implements StatisticsDataSourceInterface {
+            public function observations(StatisticsFilter $filter): iterable
+            {
+                return [];
+            }
+        };
+
+        $this->expectException(\InvalidArgumentException::class);
+        (new StatisticsProvider($dataSource))->report(limit: 101);
+    }
+
     public function testFilterAndLimitValidation(): void
     {
         $this->expectException(\InvalidArgumentException::class);

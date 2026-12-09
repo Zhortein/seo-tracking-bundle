@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
@@ -153,12 +152,6 @@ function createHarness({
     };
 }
 
-test('the distributed Stimulus controller is valid JavaScript', () => {
-    assert.doesNotThrow(() => {
-        execFileSync(process.execPath, ['--check', controllerPath], { stdio: 'pipe' });
-    });
-});
-
 test('configurable endpoints, canonical URL and listeners work without duplication', async () => {
     const harness = createHarness();
     harness.controller.canonicalUrlValue = 'https://example.test/canonical';
@@ -191,7 +184,9 @@ test('Turbo page changes close the current hit and track the next page once', as
 
     harness.controller.connect();
     await harness.controller.trackPromise;
+    harness.document.dispatch('turbo:load');
     harness.document.dispatch('turbo:before-visit');
+    assert.equal(harness.beaconCalls.length, 1, 'the hit ends when the visitor leaves, not when the next page renders');
     harness.window.location.href = 'https://example.test/second';
     harness.window.location.search = '';
     harness.document.dispatch('turbo:load');

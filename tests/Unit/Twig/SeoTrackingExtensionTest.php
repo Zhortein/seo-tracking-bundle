@@ -38,10 +38,16 @@ final class SeoTrackingExtensionTest extends TestCase
         self::assertStringContainsString('tracking-dimensions-value="{&quot;authenticated&quot;:true,&quot;plan&quot;:&quot;professional&quot;}"', $attributes);
     }
 
-    public function testEmptyDimensionsAreRenderedAsAStimulusObject(): void
+    public function testEmptyRouteArgumentsAndDimensionsAreRenderedAsStimulusObjects(): void
     {
-        $attributes = (new SeoTrackingExtension(new RequestStack()))->seoTracking();
+        $request = Request::create('/');
+        $request->attributes->set('_route_params', []);
+        $requestStack = new RequestStack();
+        $requestStack->push($request);
 
+        $attributes = (new SeoTrackingExtension($requestStack))->seoTracking();
+
+        self::assertStringContainsString('tracking-route-args-value="{}"', $attributes);
         self::assertStringContainsString('tracking-dimensions-value="{}"', $attributes);
         self::assertStringNotContainsString('tracking-dimensions-value="[]"', $attributes);
     }

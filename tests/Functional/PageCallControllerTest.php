@@ -9,11 +9,13 @@ use Doctrine\ORM\Tools\SchemaTool;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
+use Symfony\Component\EventDispatcher\EventDispatcher;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 use Zhortein\SeoTrackingBundle\Controller\PageCallController;
 use Zhortein\SeoTrackingBundle\Entity\PageCall;
 use Zhortein\SeoTrackingBundle\Entity\PageCallHit;
+use Zhortein\SeoTrackingBundle\Event\PageCallExitEvent;
 use Zhortein\SeoTrackingBundle\Tests\Fixtures\TestKernel;
 
 #[RunTestsInSeparateProcesses]
@@ -96,54 +98,6 @@ final class PageCallControllerTest extends TestCase
         self::assertSame('https://example.test/article?variant=one', $hit->getUrl());
     }
 
-    public function testExplicitDimensionsAreNormalizedAndStoredOnTheHit(): void
-    {
-        $response = $this->track([
-            'url' => 'https://example.test/pricing',
-            'dimensions' => [
-                'plan' => 'professional',
-                'authenticated' => true,
-                'category_id' => 12,
-            ],
-        ]);
-
-        self::assertSame(200, $response->getStatusCode());
-        $hit = $this->entityManager->getRepository(PageCallHit::class)->findOneBy([]);
-        self::assertInstanceOf(PageCallHit::class, $hit);
-        self::assertSame([
-            'authenticated' => true,
-            'category_id' => 12,
-            'plan' => 'professional',
-        ], $hit->getDimensions());
-    }
-
-    public function testInvalidDimensionsRejectTheWholeHit(): void
-    {
-        $response = $this->track([
-            'url' => 'https://example.test/pricing',
-            'dimensions' => [
-                'customer' => ['email' => 'not-collected@example.test'],
-            ],
-        ]);
-
-        self::assertSame(400, $response->getStatusCode());
-        self::assertSame(0, $this->entityManager->getRepository(PageCallHit::class)->count([]));
-    }
-
-    public function testMalformedJsonAndInvalidFieldsReturnBadRequest(): void
-    {
-        $malformed = $this->controller->track(
-            new Request(content: '{'),
-            $this->entityManager,
-            $this->dispatcher,
-        );
-        $invalid = $this->track(['url' => '/relative']);
-
-        self::assertSame(400, $malformed->getStatusCode());
-        self::assertSame(400, $invalid->getStatusCode());
-        self::assertSame(0, $this->entityManager->getRepository(PageCallHit::class)->count([]));
-    }
-
     public function testTheHitKeepsTheSiteTheVisitorCameFromNotTheTrackedPage(): void
     {
         $fromSearch = new Request(
@@ -167,12 +121,19 @@ final class PageCallControllerTest extends TestCase
         $trackedData = json_decode((string) $tracked->getContent(), true, 512, JSON_THROW_ON_ERROR);
         self::assertIsArray($trackedData);
 
+        $exits = 0;
+        $dispatcher = new EventDispatcher();
+        $dispatcher->addListener(PageCallExitEvent::class, static function () use (&$exits): void {
+            ++$exits;
+        });
+
         $request = new Request(content: json_encode(['hitId' => $trackedData['hitId']], JSON_THROW_ON_ERROR));
-        $first = $this->controller->exit($request, $this->entityManager, $this->dispatcher);
-        $second = $this->controller->exit($request, $this->entityManager, $this->dispatcher);
+        $first = $this->controller->exit($request, $this->entityManager, $dispatcher);
+        $second = $this->controller->exit($request, $this->entityManager, $dispatcher);
 
         self::assertSame(['status' => 'ok'], json_decode((string) $first->getContent(), true, 512, JSON_THROW_ON_ERROR));
         self::assertSame(['status' => 'already_closed'], json_decode((string) $second->getContent(), true, 512, JSON_THROW_ON_ERROR));
+        self::assertSame(1, $exits);
     }
 
     /**

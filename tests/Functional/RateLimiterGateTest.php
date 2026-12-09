@@ -70,10 +70,13 @@ final class RateLimiterGateTest extends TestCase
             self::assertIsArray($trackedData);
             $exitRequest = $this->request(['hitId' => $trackedData['hitId']], '198.51.100.11');
             $closed = $controller->exit($exitRequest, $entityManager, $dispatcher);
+            $closedAgain = $controller->exit($exitRequest, $entityManager, $dispatcher);
             $closureRejected = $controller->exit($exitRequest, $entityManager, $dispatcher);
 
             self::assertSame(200, $closed->getStatusCode());
+            self::assertSame(200, $closedAgain->getStatusCode());
             self::assertSame(429, $closureRejected->getStatusCode());
+            self::assertSame('2', $closureRejected->headers->get('X-RateLimit-Limit'));
             $reporter = $container->get(CollectingInvalidTrackingEventReporter::class);
             self::assertInstanceOf(CollectingInvalidTrackingEventReporter::class, $reporter);
             self::assertCount(2, $reporter->events);

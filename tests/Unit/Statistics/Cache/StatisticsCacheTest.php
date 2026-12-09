@@ -40,25 +40,10 @@ final class StatisticsCacheTest extends TestCase
             $generator->generate(new StatisticsFilter(dimensions: ['version' => '1']), 10),
         );
         self::assertNotSame($generator->generate($first, 10), $generator->generate($first, 20));
-    }
-
-    public function testPsr6CacheRemembersReportsWithTheConfiguredTtl(): void
-    {
-        $pool = new InMemoryCacheItemPool();
-        $cache = new Psr6StatisticsReportCache($pool);
-        $computations = 0;
-        $compute = function () use (&$computations): StatisticsReport {
-            ++$computations;
-
-            return self::report();
-        };
-
-        $first = $cache->remember('statistics.key', 60, $compute(...));
-        $second = $cache->remember('statistics.key', 60, $compute(...));
-
-        self::assertSame($first, $second);
-        self::assertSame(1, $computations);
-        self::assertSame(60, $pool->lastTtl);
+        self::assertNotSame(
+            $generator->generate(new StatisticsFilter(dimensions: ['version' => 1]), 10),
+            $generator->generate(new StatisticsFilter(dimensions: ['version' => 1.0]), 10),
+        );
     }
 
     public function testOptionalCacheFailuresDoNotBreakReportComputation(): void

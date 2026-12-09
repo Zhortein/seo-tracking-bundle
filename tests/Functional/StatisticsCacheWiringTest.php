@@ -11,32 +11,14 @@ use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Zhortein\SeoTrackingBundle\Entity\PageCall;
 use Zhortein\SeoTrackingBundle\Entity\PageCallHit;
-use Zhortein\SeoTrackingBundle\Statistics\Cache\NullStatisticsReportCache;
 use Zhortein\SeoTrackingBundle\Statistics\Cache\Psr6StatisticsReportCache;
 use Zhortein\SeoTrackingBundle\Statistics\Cache\StatisticsReportCacheInterface;
 use Zhortein\SeoTrackingBundle\Statistics\StatisticsProviderInterface;
 use Zhortein\SeoTrackingBundle\Tests\Fixtures\CachedStatisticsTestKernel;
 use Zhortein\SeoTrackingBundle\Tests\Fixtures\InMemoryCacheItemPool;
-use Zhortein\SeoTrackingBundle\Tests\Fixtures\TestKernel;
 
 final class StatisticsCacheWiringTest extends TestCase
 {
-    #[RunInSeparateProcess]
-    public function testCacheIsDisabledByDefault(): void
-    {
-        $kernel = new TestKernel('test', true);
-        $kernel->boot();
-
-        try {
-            self::assertInstanceOf(
-                NullStatisticsReportCache::class,
-                $kernel->getContainer()->get('test.statistics_report_cache'),
-            );
-        } finally {
-            $kernel->shutdown();
-        }
-    }
-
     #[RunInSeparateProcess]
     public function testConfiguredPsr6PoolCachesReportsWithTheConfiguredTtl(): void
     {

@@ -96,6 +96,9 @@ final class StatisticsProviderTest extends TestCase
             self::assertSame('pro', $report->dimensions[0]->values[0]->value);
             self::assertSame('integer', $report->dimensions[2]->values[0]->type);
             self::assertSame(['search.example'], array_column($provider->report()->referrers, 'label'));
+            self::assertSame(2, $provider->report(new StatisticsFilter(bot: false))->summary->pageCalls);
+            self::assertSame(1, $provider->report(new StatisticsFilter(pageType: 'home'))->summary->pageCalls);
+            self::assertSame(1, $provider->report(new StatisticsFilter(new \DateTimeImmutable('2026-07-11 00:00:00 UTC')))->summary->pageCalls);
 
             $page = $browser->page(
                 new StatisticsFilter(

@@ -138,7 +138,8 @@ final class DatabaseSchemaCompatibilityTest extends TestCase
             self::assertSame(200, $orphan->getStatusCode(), (string) $orphan->getContent());
         } finally {
             if ($schemaTool instanceof SchemaTool && [] !== $metadata) {
-                $schemaTool->dropSchema($metadata);
+                // PostgreSQL refuses to drop the page call table while the hit table still references it.
+                $schemaTool->dropSchema(array_reverse($metadata));
             }
             $kernel->shutdown();
         }
