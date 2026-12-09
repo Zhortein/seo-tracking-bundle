@@ -18,6 +18,7 @@ final class TrackingDimensionNormalizerTest extends TestCase
             'score' => 4.5,
             'ratio' => 2.0,
             'category_id' => 12,
+            'reference' => 1.0E15,
         ]);
 
         self::assertSame([
@@ -25,6 +26,7 @@ final class TrackingDimensionNormalizerTest extends TestCase
             'category_id' => 12,
             'plan' => 'professional',
             'ratio' => 2,
+            'reference' => 1000000000000000,
             'score' => 4.5,
         ], $dimensions);
         self::assertNull((new TrackingDimensionNormalizer())->normalize(null));

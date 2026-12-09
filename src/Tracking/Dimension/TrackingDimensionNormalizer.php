@@ -50,9 +50,7 @@ final readonly class TrackingDimensionNormalizer
                 if (!is_finite($dimension)) {
                     throw new \InvalidArgumentException(sprintf('Dimension "%s" must be a finite number.', $key));
                 }
-                // A browser writes 2.0 as 2, so a whole float is kept as that integer.
-                $integer = filter_var($dimension, FILTER_VALIDATE_INT);
-                $normalized[$key] = false === $integer ? $dimension : $integer;
+                $normalized[$key] = $this->integerWhenWhole($dimension);
                 continue;
             }
 
@@ -71,5 +69,17 @@ final readonly class TrackingDimensionNormalizer
         }
 
         return $normalized;
+    }
+
+    /**
+     * Gives a whole float as the integer a browser writes for it, when an integer can hold it.
+     */
+    private function integerWhenWhole(float $value): int|float
+    {
+        if ($value !== floor($value) || $value < PHP_INT_MIN || $value >= PHP_INT_MAX) {
+            return $value;
+        }
+
+        return (int) $value;
     }
 }
