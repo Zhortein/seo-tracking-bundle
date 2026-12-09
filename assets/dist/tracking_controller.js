@@ -204,21 +204,33 @@ export default class extends Controller {
         }
 
         arrivalReported = true;
-        const navigation = globalThis.performance?.getEntriesByType?.('navigation')?.[0];
-        const arrivedHere = !navigation || navigation.name === window.location.href;
-        if (['reload', 'back_forward'].includes(navigation?.type) || !arrivedHere || !document.referrer) {
+        if (!document.referrer || !this.isArrival()) {
             return null;
         }
 
         try {
             const referrer = new URL(document.referrer);
             const host = (url) => url.hostname.replace(/^www\./, '');
-            const sameSite = host(referrer) === host(new URL(window.location.href));
+            if (!['http:', 'https:'].includes(referrer.protocol) || host(referrer) === host(window.location)) {
+                return null;
+            }
 
-            return ['http:', 'https:'].includes(referrer.protocol) && !sameSite ? host(referrer) : null;
+            return host(referrer);
         } catch {
             return null;
         }
+    }
+
+    // A reload or a return through history is no arrival, while an anchor followed since then keeps the visitor on the same page.
+    isArrival() {
+        const navigation = globalThis.performance?.getEntriesByType?.('navigation')?.[0];
+        if (!navigation) {
+            return true;
+        }
+
+        const { pathname, search } = new URL(navigation.name);
+
+        return !['reload', 'back_forward'].includes(navigation.type) && pathname === window.location.pathname && search === window.location.search;
     }
 
     clearStoredParentHit() {

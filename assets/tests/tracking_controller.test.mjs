@@ -56,10 +56,7 @@ function createHarness({
             : null,
     });
     const window = Object.assign(windowTarget, {
-        location: {
-            href: 'https://example.test/first?utm_source=newsletter',
-            search: '?utm_source=newsletter',
-        },
+        location: new URL('https://example.test/first?utm_source=newsletter'),
         screen: { width: 1280, height: 720 },
     });
     const navigator = {
@@ -186,7 +183,6 @@ test('Turbo page changes close the current hit and track the next page once', as
     harness.document.dispatch('turbo:before-visit');
     assert.equal(harness.beaconCalls.length, 1, 'the hit ends when the visitor leaves, not when the next page renders');
     harness.window.location.href = 'https://example.test/second';
-    harness.window.location.search = '';
     harness.document.dispatch('turbo:load');
     await harness.controller.trackPromise;
 
@@ -358,4 +354,15 @@ test('only the arrival on a document from another site sends that site', async (
     pending.document.dispatch('seo-tracking:consent-granted');
     await pending.controller.trackPromise;
     assert.equal(JSON.parse(pending.fetchCalls[0].options.body).referrer, null);
+});
+
+test('an anchor followed before consent leaves the arrival on the same document', async () => {
+    const harness = createHarness({ consentGranted: false, referrer: 'https://search.example/' });
+
+    harness.controller.connect();
+    harness.window.location.href = 'https://example.test/first?utm_source=newsletter#menu';
+    harness.document.dispatch('seo-tracking:consent-granted');
+    await harness.controller.trackPromise;
+
+    assert.equal(JSON.parse(harness.fetchCalls[0].options.body).referrer, 'search.example');
 });

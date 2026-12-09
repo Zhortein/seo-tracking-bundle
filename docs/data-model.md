@@ -70,6 +70,7 @@ checks it again:
 | Arrival | `referrer` |
 |---|---|
 | Link from `https://www.search.example/results?q=…` | `search.example` |
+| Same link, then an anchor of that page followed before consent | `search.example` |
 | Typed address, bookmark, application or `no-referrer` policy | `null` |
 | Link from another page of the same site | `null` |
 | Turbo visit, back-forward cache restoration or reload | `null` |
