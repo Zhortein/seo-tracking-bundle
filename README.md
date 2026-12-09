@@ -136,17 +136,16 @@ Start with the [documentation index](docs/index.md).
 
 ## Upgrading
 
-The latest release is 2.0:
+The latest release is 2.1:
 
 ```bash
-composer require zhortein/seo-tracking-bundle:^2.0
+composer require zhortein/seo-tracking-bundle:^2.1
 php bin/console asset-map:compile
 ```
 
-Version 2.0 requires PHP 8.6 and Symfony 8.2, and no Doctrine migration.
-Applications upgrading from an older release must still apply the schema
-changes introduced in 1.3 and 1.6 where applicable. Follow the
-[2.0 upgrade and rollback guide](docs/upgrade-2.0.md) and the
+Version 2.1 requires no Doctrine migration. Applications upgrading from an
+older release must still apply the schema changes introduced in 1.3 and 1.6
+where applicable. Follow the [2.1 upgrade guide](docs/upgrade-2.1.md) and the
 [changelog](CHANGELOG.md).
 
 ## Contributing

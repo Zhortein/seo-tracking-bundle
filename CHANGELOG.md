@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+---
+
+## [2.1.0] – 2026-12-09
+
 ### Added
 
 - Recorded the host of the other site a visit comes from, ranked in
