@@ -37,7 +37,7 @@ final class ClientIpTrackingRateLimitKeyResolverTest extends TestCase
 
     public function testAnAddressThatIsNotAnIpKeepsItsOwnKey(): void
     {
-        // What FrankenPHP gives for a client of its unix socket that no proxy names.
+        // REMOTE_ADDR may not be an IP, as for a client connected through a unix socket.
         $key = (new ClientIpTrackingRateLimitKeyResolver())->resolve(
             new Request(server: ['REMOTE_ADDR' => '@']),
             TrackingEndpoint::CREATION,
