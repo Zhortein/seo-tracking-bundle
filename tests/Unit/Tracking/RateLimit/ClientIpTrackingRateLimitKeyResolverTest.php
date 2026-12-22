@@ -23,6 +23,29 @@ final class ClientIpTrackingRateLimitKeyResolverTest extends TestCase
         self::assertSame($key, $resolver->resolve($request, TrackingEndpoint::CLOSURE));
     }
 
+    public function testTheAddressesOfAnIpv6NetworkShareAKey(): void
+    {
+        $resolver = new ClientIpTrackingRateLimitKeyResolver('application-secret');
+        $key = static fn (string $address): string => $resolver->resolve(
+            new Request(server: ['REMOTE_ADDR' => $address]),
+            TrackingEndpoint::CREATION,
+        );
+
+        self::assertSame($key('2001:db8::1'), $key('2001:db8::ffff:1'));
+        self::assertNotSame($key('2001:db8::1'), $key('2001:db8:0:1::1'));
+    }
+
+    public function testAnAddressThatIsNotAnIpKeepsItsOwnKey(): void
+    {
+        // What FrankenPHP gives for a client of its unix socket that no proxy names.
+        $key = (new ClientIpTrackingRateLimitKeyResolver())->resolve(
+            new Request(server: ['REMOTE_ADDR' => '@']),
+            TrackingEndpoint::CREATION,
+        );
+
+        self::assertSame(hash('sha256', '@'), $key);
+    }
+
     public function testRequestsWithoutAResolvedClientIpShareAnExplicitFallbackKey(): void
     {
         $key = (new ClientIpTrackingRateLimitKeyResolver())->resolve(

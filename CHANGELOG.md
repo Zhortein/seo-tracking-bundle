@@ -8,6 +8,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- Counted the addresses of an IPv6 /64 network as one client in the rate
+  limiters, which changing address within it escaped.
+
 ---
 
 ## [2.1.0] – 2026-12-09
