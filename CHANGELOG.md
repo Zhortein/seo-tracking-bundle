@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+---
+
+## [2.1.1] – 2026-12-22
+
 ### Fixed
 
 - Counted the addresses of an IPv6 /64 network as one client in the rate
